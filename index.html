@@ -3,715 +3,1345 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Forehead Color Match — Trystero Demo</title>
-  <!-- Tailwind CSS for responsive styling -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Inter Font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet" />
-  <!-- Lightweight QR Code Generator -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <title>Color Match — Forehead Party Game</title>
   <style>
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      overscroll-behavior: none;
+    :root {
+      --bg: #0b1020;
+      --surface: #131b31;
+      --surface-2: #1c2744;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overscroll-behavior: none;
       user-select: none;
     }
-    @keyframes popIn {
-      0% { transform: scale(0.85); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
+
+    .hidden {
+      display: none !important;
     }
-    .animate-pop {
-      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+    /* ================= LOBBY SCREEN ================= */
+    #lobby-screen {
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px 80px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 28px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+      display: inline-block;
+    }
+    .dot.ready { background: var(--success); }
+    .dot.error { background: var(--danger); }
+
+    h1 {
+      margin: 0;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      margin: 10px 0 20px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .swatches {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    #room-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      text-align: center;
+      text-transform: uppercase;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    #room-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 16px;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.2s ease, opacity 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-icon {
+      width: 56px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 22px;
+      border: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 16px 20px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 17px;
+      box-shadow: 0 10px 25px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .status-bar {
+      margin-top: 16px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    #lobby-status-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tips {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .tips ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    /* ================= GAMEPLAY SCREEN ================= */
+    #game-screen {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background-color 0.25s ease;
+      cursor: pointer;
+    }
+
+    .hud-top {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 14px 14px 8px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.36);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    button.pill {
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    button.pill:active {
+      transform: scale(0.95);
+    }
+
+    .room-tag {
+      letter-spacing: 0.14em;
+      font-weight: 900;
+      font-size: 14px;
+    }
+
+    .center-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    #color-label {
+      font-size: clamp(52px, 16vw, 112px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.35);
+      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+      line-height: 1;
+    }
+
+    #waiting-banner {
+      margin-top: 18px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.32);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .hud-bottom {
+      position: relative;
+      z-index: 20;
+      padding: 8px 16px 24px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .hint-chip {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.28);
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* ================= MODALS & OVERLAYS ================= */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      animation: popIn 0.22s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-2);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .qr-box {
+      background: #fff;
+      padding: 14px;
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 12px 0 16px;
+      min-width: 220px;
+      min-height: 220px;
+    }
+
+    .qr-box img {
+      display: block;
+      width: 200px;
+      height: 200px;
+      border-radius: 8px;
+    }
+
+    .copy-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    #share-url-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: #cbd5e1;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .btn-copy {
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+    }
+
+    #copy-msg {
+      height: 18px;
+      margin: 8px 0 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--success);
+    }
+
+    /* Win Celebration Overlay */
+    #win-overlay {
+      z-index: 50;
+    }
+
+    .win-emoji {
+      font-size: 64px;
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+
+    .win-title {
+      margin: 0 0 8px;
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .win-sub {
+      margin: 0 0 22px;
+      font-size: 15px;
+      color: #cbd5e1;
+    }
+
+    .btn-success {
+      width: 100%;
+      padding: 16px 20px;
+      background: var(--success);
+      color: #052e16;
+      font-size: 17px;
+      font-weight: 900;
+      box-shadow: 0 10px 25px rgba(34, 197, 94, 0.35);
+    }
+
+    /* ================= DEBUG LOG DRAWER ================= */
+    #debug-toggle-btn {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      z-index: 60;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    #debug-drawer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 65;
+      max-height: 42dvh;
+      background: rgba(9, 13, 26, 0.96);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      backdrop-filter: blur(12px);
+    }
+
+    .debug-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+
+    .debug-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .debug-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #debug-log-list {
+      margin: 0;
+      padding: 10px 14px 16px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      list-style: none;
+    }
+
+    #debug-log-list li {
+      padding: 2px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      word-break: break-word;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      padding: 10px 16px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   </style>
 </head>
-<body class="bg-slate-950 text-white min-h-screen w-full overflow-hidden">
+<body>
 
   <!-- ========================================================= -->
   <!-- LOBBY SCREEN                                              -->
   <!-- ========================================================= -->
-  <main id="lobby-screen" class="min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6">
-    <div class="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
-      <!-- Header -->
-      <div class="text-center mb-6">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-xs font-semibold tracking-wide uppercase mb-3">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          Serverless WebRTC • Trystero
+  <main id="lobby-screen">
+    <div class="card">
+      <div style="text-align: center;">
+        <div class="badge">
+          <span id="sdk-dot" class="dot"></span>
+          <span>Serverless WebRTC • Trystero</span>
         </div>
-        <h1 class="text-3xl font-black tracking-tight text-white">Forehead Match</h1>
-        <p class="text-slate-400 text-sm mt-2">
+        <h1>Color Match</h1>
+        <p class="subtitle">
           Hold your phone to your forehead. Tilt down &amp; up to flip colors. Match the whole room without saying a word.
         </p>
-      </div>
 
-      <!-- Color Palette Preview -->
-      <div class="flex justify-center gap-3 mb-6">
-        <span class="w-6 h-6 rounded-full bg-[#EF4444] shadow-md"></span>
-        <span class="w-6 h-6 rounded-full bg-[#3B82F6] shadow-md"></span>
-        <span class="w-6 h-6 rounded-full bg-[#22C55E] shadow-md"></span>
-        <span class="w-6 h-6 rounded-full bg-[#EAB308] shadow-md"></span>
-      </div>
-
-      <!-- Room Code Input -->
-      <div class="space-y-4">
-        <div>
-          <label for="room-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-            Room Code
-          </label>
-          <div class="flex gap-2">
-            <input
-              id="room-input"
-              type="text"
-              maxlength="8"
-              autocomplete="off"
-              class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 rounded-2xl px-4 py-3.5 text-center text-2xl font-black tracking-[0.25em] uppercase text-white outline-none transition"
-              placeholder="ABCD"
-            />
-            <button
-              id="btn-randomize"
-              type="button"
-              title="Generate Random Room Code"
-              class="px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-semibold transition flex items-center justify-center"
-            >
-              🎲
-            </button>
-          </div>
+        <!-- 5 Colorblind-Distinct Swatches -->
+        <div class="swatches" aria-hidden="true">
+          <span class="swatch" style="background: #E63946;"></span>
+          <span class="swatch" style="background: #1D4ED8;"></span>
+          <span class="swatch" style="background: #16A34A;"></span>
+          <span class="swatch" style="background: #EAB308;"></span>
+          <span class="swatch" style="background: #9333EA;"></span>
         </div>
+      </div>
 
-        <button
-          id="btn-join"
-          type="button"
-          class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-bold text-lg shadow-lg shadow-indigo-600/30 transition"
-        >
-          Create / Join Room
+      <label for="room-input" class="field-label">Room Code</label>
+      <div class="input-row">
+        <input
+          id="room-input"
+          type="text"
+          maxlength="8"
+          autocomplete="off"
+          autocapitalize="characters"
+          placeholder="ABCD"
+        />
+        <button id="btn-randomize" type="button" class="btn btn-icon" title="Generate random room code">
+          🎲
         </button>
       </div>
 
-      <!-- Testing Instructions -->
-      <div class="mt-6 pt-5 border-t border-slate-800 text-xs text-slate-400 space-y-2 leading-relaxed">
-        <p class="font-semibold text-slate-300">How to test right now:</p>
-        <ul class="list-disc list-inside space-y-1">
-          <li>Open this page in a <strong>second browser tab</strong> and join the same room code.</li>
-          <li>On desktop, <strong>click/tap the screen</strong> or press <strong>Spacebar</strong> to flip colors.</li>
-          <li>On phones (requires HTTPS host like GitHub Pages), scan the in-game QR code and tap <strong>Enable Tilt</strong>.</li>
+      <button id="btn-join" type="button" class="btn btn-primary">
+        Create / Join Room
+      </button>
+
+      <!-- Live Status Line -->
+      <div class="status-bar">
+        <div class="status-left">
+          <span id="status-dot" class="dot"></span>
+          <span id="lobby-status-text">Initializing...</span>
+        </div>
+      </div>
+
+      <div class="tips">
+        <strong>How to play &amp; test:</strong>
+        <ul>
+          <li>Leave blank or type a 4-letter code, then tap <strong>Create / Join Room</strong>.</li>
+          <li>Tap <strong>QR / Invite</strong> inside the room so friends can scan in.</li>
+          <li>Tap <strong>Enable Tilt</strong> on phones, or tap the screen / press <strong>Spacebar</strong> to flip colors.</li>
         </ul>
       </div>
     </div>
   </main>
 
   <!-- ========================================================= -->
-  <!-- ACTIVE GAMEPLAY SCREEN (FULL-SCREEN FOREHEAD MODE)        -->
+  <!-- GAMEPLAY SCREEN (FULL-SCREEN FOREHEAD MODE)               -->
   <!-- ========================================================= -->
-  <section id="game-screen" class="hidden fixed inset-0 w-full h-full flex flex-col justify-between transition-colors duration-300 cursor-pointer">
-
-    <!-- Top Minimal HUD -->
-    <header class="relative z-20 flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4">
-      <div class="flex items-center gap-2">
-        <!-- Room Code & QR Button -->
-        <button
-          id="btn-open-share"
-          type="button"
-          class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-black/35 hover:bg-black/50 backdrop-blur-md text-white font-bold text-sm border border-white/15 transition active:scale-95"
-        >
-          <span class="opacity-75 text-xs uppercase">Room</span>
-          <span id="hud-room-code" class="tracking-widest font-black">----</span>
-          <span class="text-xs bg-white/20 px-1.5 py-0.5 rounded-md">QR</span>
+  <section id="game-screen" class="hidden">
+    <header class="hud-top">
+      <div class="hud-group">
+        <button id="btn-open-qr" type="button" class="pill">
+          <span style="opacity: 0.75; font-size: 11px;">ROOM</span>
+          <span id="hud-room-code" class="room-tag">----</span>
+          <span style="background: rgba(255,255,255,0.22); padding: 2px 6px; border-radius: 6px; font-size: 11px;">QR</span>
         </button>
 
-        <!-- Connected Players Count -->
-        <div class="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-black/35 backdrop-blur-md text-white font-bold text-sm border border-white/15">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="hud-player-count">1</span>
-          <span class="opacity-80 text-xs font-semibold hidden sm:inline">Players</span>
+        <div class="pill">
+          <span class="dot ready"></span>
+          <span id="hud-player-count">1 player</span>
         </div>
       </div>
 
-      <!-- Right Controls: Tilt Sensor & Leave -->
-      <div class="flex items-center gap-2">
-        <button
-          id="btn-enable-tilt"
-          type="button"
-          class="px-3.5 py-2 rounded-2xl bg-black/35 hover:bg-black/50 backdrop-blur-md text-white font-semibold text-xs sm:text-sm border border-white/15 transition active:scale-95 flex items-center gap-1.5"
-        >
-          <span id="tilt-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+      <div class="hud-group">
+        <button id="btn-enable-tilt" type="button" class="pill">
+          <span id="tilt-dot" class="dot"></span>
           <span id="tilt-label">Enable Tilt</span>
         </button>
 
-        <button
-          id="btn-leave"
-          type="button"
-          class="px-3.5 py-2 rounded-2xl bg-black/35 hover:bg-black/50 backdrop-blur-md text-white font-semibold text-xs sm:text-sm border border-white/15 transition active:scale-95"
-        >
+        <button id="btn-leave" type="button" class="pill">
           Leave
         </button>
       </div>
     </header>
 
-    <!-- Center Forehead Indicator (Subtle, High-Contrast) -->
-    <div class="relative z-10 flex-1 flex flex-col items-center justify-center pointer-events-none px-6 text-center">
-      <div id="color-name-label" class="text-5xl sm:text-7xl font-black tracking-tight text-white/30 uppercase select-none">
-        RED
-      </div>
-      <p id="waiting-hint" class="mt-4 px-4 py-2 rounded-full bg-black/25 backdrop-blur-sm text-white/90 text-xs sm:text-sm font-semibold">
-        Waiting for at least 1 more player to join...
-      </p>
+    <div class="center-stage">
+      <div id="color-label">RED</div>
+      <div id="waiting-banner">Waiting for at least 1 more player to join...</div>
     </div>
 
-    <!-- Bottom Subtle Controls Hint -->
-    <footer class="relative z-10 pb-5 px-4 text-center pointer-events-none">
-      <p class="inline-block px-4 py-1.5 rounded-full bg-black/25 backdrop-blur-sm text-white/85 text-xs font-medium">
-        Tilt down &amp; up to flip • Tap screen or press Spacebar to test
-      </p>
+    <footer class="hud-bottom">
+      <span class="hint-chip">Tilt down &amp; up to flip • Tap screen or Spacebar to test</span>
     </footer>
   </section>
 
   <!-- ========================================================= -->
-  <!-- SHARE / QR CODE MODAL                                     -->
+  <!-- QR / INVITE MODAL                                         -->
   <!-- ========================================================= -->
-  <div id="share-modal" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-6 shadow-2xl animate-pop text-center">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold text-white">Invite Players</h2>
-        <button id="btn-close-share" type="button" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold flex items-center justify-center">
-          ✕
-        </button>
+  <div id="qr-modal" class="overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Invite Players</h2>
+        <button id="btn-close-qr" type="button" class="close-btn" aria-label="Close">✕</button>
       </div>
-
-      <p class="text-xs text-slate-400 mb-4">
-        Scan with another phone on the same Wi-Fi or share the link below.
+      <p style="margin: 0; font-size: 13px; color: var(--muted);">
+        Room Code: <strong id="modal-room-code" style="color: #fff; letter-spacing: 0.12em;">----</strong>
       </p>
 
-      <!-- QR Code Container -->
-      <div class="bg-white p-4 rounded-2xl inline-flex items-center justify-center mb-4 shadow-inner">
-        <div id="qr-container"></div>
+      <div class="qr-box">
+        <img id="qr-img" alt="Room QR Code" src="" />
       </div>
 
-      <!-- Shareable URL & Copy -->
-      <div class="flex gap-2 mb-3">
-        <input
-          id="share-url-input"
-          type="text"
-          readonly
-          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-300 outline-none"
-        />
-        <button
-          id="btn-copy-url"
-          type="button"
-          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold whitespace-nowrap transition active:scale-95"
-        >
-          Copy
-        </button>
+      <div class="copy-row">
+        <input id="share-url-input" type="text" readonly />
+        <button id="btn-copy-url" type="button" class="btn btn-copy">Copy Link</button>
       </div>
-
-      <p id="copy-feedback" class="text-xs text-emerald-400 font-semibold h-4"></p>
+      <p id="copy-msg"></p>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- CELEBRATION OVERLAY (EVERYONE MATCHED!)                   -->
+  <!-- ALL MATCHED CELEBRATION OVERLAY                           -->
   <!-- ========================================================= -->
-  <div id="win-overlay" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-slate-900 border-2 border-white/25 rounded-3xl p-8 text-center shadow-2xl animate-pop">
-      <div class="text-6xl mb-3">🎉</div>
-      <h2 class="text-3xl sm:text-4xl font-black tracking-tight text-white mb-2">
-        EVERYONE MATCHED!
-      </h2>
-      <p id="win-subtitle" class="text-slate-300 text-sm mb-6">
-        All players synced up on the same color!
-      </p>
-      <button
-        id="btn-shuffle"
-        type="button"
-        class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-black text-lg shadow-lg shadow-emerald-500/30 transition"
-      >
-        Shuffle &amp; Play Again
+  <div id="win-overlay" class="overlay hidden">
+    <div class="modal-card">
+      <div class="win-emoji">🎉</div>
+      <h2 class="win-title">ALL MATCHED!</h2>
+      <p id="win-sub" class="win-sub">Everyone synced on the same color!</p>
+      <button id="btn-next-round" type="button" class="btn btn-success">
+        Next Round (Scramble)
       </button>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- TOAST MESSAGE BOX (No alert() used anywhere)              -->
+  <!-- DEBUG LOG DRAWER & TOAST                                  -->
   <!-- ========================================================= -->
-  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-slate-700 text-white text-xs font-semibold shadow-xl"></div>
+  <button id="debug-toggle-btn" type="button">Debug Log</button>
+
+  <aside id="debug-drawer" class="hidden">
+    <div class="debug-header">
+      <span>Live Debug Log</span>
+      <div class="debug-actions">
+        <button id="btn-clear-debug" type="button" class="debug-btn">Clear</button>
+        <button id="btn-close-debug" type="button" class="debug-btn">Close</button>
+      </div>
+    </div>
+    <ul id="debug-log-list"></ul>
+  </aside>
+
+  <div id="toast" class="hidden"></div>
 
   <!-- ========================================================= -->
-  <!-- APPLICATION LOGIC (ES MODULE + TRYSTERO)                  -->
+  <!-- APPLICATION LOGIC (NO STATIC TOP-LEVEL IMPORTS)           -->
   <!-- ========================================================= -->
-  <script type="module">
-    import { joinRoom, selfId } from 'https://esm.run/trystero';
+  <script>
+    (() => {
+      // ---------------------------------------------------------
+      // 1. Constants & Game State
+      // ---------------------------------------------------------
+      const COLORS = [
+        { name: 'Red',    hex: '#E63946' },
+        { name: 'Blue',   hex: '#1D4ED8' },
+        { name: 'Green',  hex: '#16A34A' },
+        { name: 'Yellow', hex: '#EAB308' },
+        { name: 'Purple', hex: '#9333EA' }
+      ];
 
-    // ---------------------------------------------------------
-    // 1. Constants & Game State
-    // ---------------------------------------------------------
-    const COLORS = [
-      { name: 'Red',    hex: '#EF4444' },
-      { name: 'Blue',   hex: '#3B82F6' },
-      { name: 'Green',  hex: '#22C55E' },
-      { name: 'Yellow', hex: '#EAB308' }
-    ];
+      const TRYSTERO_URL = 'https://esm.run/trystero';
+      const APP_ID = 'dancpsu.github.io/color-match';
 
-    let room = null;
-    let currentRoomCode = '';
-    let myColor = Math.floor(Math.random() * COLORS.length);
-    const peerColors = new Map(); // peerId -> colorIndex
-    let isMatched = false;
+      let trysteroMod = null;
+      let trysteroLoadPromise = null;
 
-    // Trystero state/action handles
-    let updateMyState = null;
-    let sendShuffle = null;
+      let room = null;
+      let playerState = null;
+      let scrambleAction = null;
+      let currentRoomCode = '';
+      let myColorIdx = 0;
+      let isMatched = false;
+      let isJoining = false;
 
-    // Tilt sensor state machine
-    let tiltActive = false;
-    let tiltState = 'neutral'; // 'neutral' | 'tilted'
-    let lastFlipTime = 0;
-    const FLIP_COOLDOWN_MS = 700;
+      // Tilt sensor state machine
+      let tiltEnabled = false;
+      let tiltState = 'neutral'; // 'neutral' | 'tilted'
+      let lastFlipTime = 0;
+      const FLIP_COOLDOWN_MS = 650;
 
-    // Wake Lock handle
-    let wakeLock = null;
+      // Wake Lock & Audio
+      let wakeLock = null;
+      let audioCtx = null;
+      let toastTimer = null;
 
-    // AudioContext for celebratory chime
-    let audioCtx = null;
+      // ---------------------------------------------------------
+      // 2. DOM References
+      // ---------------------------------------------------------
+      const lobbyScreen     = document.getElementById('lobby-screen');
+      const gameScreen      = document.getElementById('game-screen');
+      const roomInput       = document.getElementById('room-input');
+      const btnRandomize    = document.getElementById('btn-randomize');
+      const btnJoin         = document.getElementById('btn-join');
+      const sdkDot          = document.getElementById('sdk-dot');
+      const statusDot       = document.getElementById('status-dot');
+      const lobbyStatusText = document.getElementById('lobby-status-text');
 
-    // ---------------------------------------------------------
-    // 2. DOM Elements
-    // ---------------------------------------------------------
-    const lobbyScreen     = document.getElementById('lobby-screen');
-    const gameScreen      = document.getElementById('game-screen');
-    const roomInput       = document.getElementById('room-input');
-    const btnRandomize    = document.getElementById('btn-randomize');
-    const btnJoin         = document.getElementById('btn-join');
+      const hudRoomCode     = document.getElementById('hud-room-code');
+      const hudPlayerCount  = document.getElementById('hud-player-count');
+      const btnOpenQr       = document.getElementById('btn-open-qr');
+      const btnEnableTilt   = document.getElementById('btn-enable-tilt');
+      const tiltDot         = document.getElementById('tilt-dot');
+      const tiltLabel       = document.getElementById('tilt-label');
+      const btnLeave        = document.getElementById('btn-leave');
+      const colorLabel      = document.getElementById('color-label');
+      const waitingBanner   = document.getElementById('waiting-banner');
 
-    const hudRoomCode     = document.getElementById('hud-room-code');
-    const hudPlayerCount  = document.getElementById('hud-player-count');
-    const colorNameLabel  = document.getElementById('color-name-label');
-    const waitingHint     = document.getElementById('waiting-hint');
+      const qrModal         = document.getElementById('qr-modal');
+      const btnCloseQr      = document.getElementById('btn-close-qr');
+      const modalRoomCode   = document.getElementById('modal-room-code');
+      const qrImg           = document.getElementById('qr-img');
+      const shareUrlInput   = document.getElementById('share-url-input');
+      const btnCopyUrl      = document.getElementById('btn-copy-url');
+      const copyMsg         = document.getElementById('copy-msg');
 
-    const btnOpenShare    = document.getElementById('btn-open-share');
-    const btnCloseShare   = document.getElementById('btn-close-share');
-    const shareModal      = document.getElementById('share-modal');
-    const qrContainer     = document.getElementById('qr-container');
-    const shareUrlInput   = document.getElementById('share-url-input');
-    const btnCopyUrl      = document.getElementById('btn-copy-url');
-    const copyFeedback    = document.getElementById('copy-feedback');
+      const winOverlay      = document.getElementById('win-overlay');
+      const winSub          = document.getElementById('win-sub');
+      const btnNextRound    = document.getElementById('btn-next-round');
 
-    const btnEnableTilt   = document.getElementById('btn-enable-tilt');
-    const tiltDot         = document.getElementById('tilt-dot');
-    const tiltLabel       = document.getElementById('tilt-label');
-    const btnLeave        = document.getElementById('btn-leave');
+      const debugToggleBtn  = document.getElementById('debug-toggle-btn');
+      const debugDrawer     = document.getElementById('debug-drawer');
+      const btnClearDebug   = document.getElementById('btn-clear-debug');
+      const btnCloseDebug   = document.getElementById('btn-close-debug');
+      const debugLogList    = document.getElementById('debug-log-list');
+      const toastEl         = document.getElementById('toast');
 
-    const winOverlay      = document.getElementById('win-overlay');
-    const winSubtitle     = document.getElementById('win-subtitle');
-    const btnShuffle      = document.getElementById('btn-shuffle');
-    const toastEl         = document.getElementById('toast');
-
-    // ---------------------------------------------------------
-    // 3. Utility Helpers
-    // ---------------------------------------------------------
-    function generateRoomCode() {
-      const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 4; i++) {
-        code += chars[Math.floor(Math.random() * chars.length)];
-      }
-      return code;
-    }
-
-    function readHashRoomCode() {
-      const match = window.location.hash.match(/room=([A-Za-z0-9]+)/i);
-      return match ? match[1].toUpperCase() : null;
-    }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
-    }
-
-    function buildShareUrl(code) {
-      const base = window.location.href.split('#')[0];
-      return `${base}#room=${code}`;
-    }
-
-    function renderQRCode(url) {
-      qrContainer.innerHTML = '';
-      if (typeof window.QRCode === 'function') {
-        new window.QRCode(qrContainer, {
-          text: url,
-          width: 180,
-          height: 180,
-          colorDark: '#0f172a',
-          colorLight: '#ffffff',
-          correctLevel: window.QRCode.CorrectLevel.M
-        });
-      } else {
-        qrContainer.innerHTML = '<p class="text-xs text-slate-500 p-4">QR library unavailable offline</p>';
-      }
-    }
-
-    // ---------------------------------------------------------
-    // 4. Web Audio Celebratory Chime
-    // ---------------------------------------------------------
-    function playWinChime() {
-      try {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
-        if (!audioCtx) audioCtx = new AudioContextClass();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-
-        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
-        const now = audioCtx.currentTime;
-
-        notes.forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-
-          gain.gain.setValueAtTime(0.001, now + idx * 0.09);
-          gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.09 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.45);
-
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + idx * 0.09);
-          osc.stop(now + idx * 0.09 + 0.46);
-        });
-      } catch (err) {
-        console.warn('Audio playback skipped:', err);
-      }
-    }
-
-    // ---------------------------------------------------------
-    // 5. Screen Wake Lock
-    // ---------------------------------------------------------
-    async function requestWakeLock() {
-      if (!('wakeLock' in navigator)) return;
-      try {
-        wakeLock = await navigator.wakeLock.request('screen');
-      } catch (err) {
-        console.warn('Wake Lock request failed:', err);
-      }
-    }
-
-    function releaseWakeLock() {
-      if (wakeLock) {
-        wakeLock.release().catch(() => {});
-        wakeLock = null;
-      }
-    }
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && room) {
-        requestWakeLock();
-      }
-    });
-
-    // ---------------------------------------------------------
-    // 6. Core Gameplay & UI Rendering
-    // ---------------------------------------------------------
-    function renderColor() {
-      const c = COLORS[myColor];
-      gameScreen.style.backgroundColor = c.hex;
-      colorNameLabel.textContent = c.name;
-    }
-
-    function updatePlayerCountUI() {
-      const total = 1 + peerColors.size;
-      hudPlayerCount.textContent = String(total);
-      if (total < 2) {
-        waitingHint.classList.remove('hidden');
-      } else {
-        waitingHint.classList.add('hidden');
-      }
-    }
-
-    function checkWinCondition() {
-      const totalPlayers = 1 + peerColors.size;
-      if (totalPlayers < 2) {
-        hideWinOverlay();
-        return;
+      // ---------------------------------------------------------
+      // 3. Debug Logging & Status UI
+      // ---------------------------------------------------------
+      function logDebug(message) {
+        const now = new Date();
+        const ts = now.toTimeString().split(' ')[0];
+        const li = document.createElement('li');
+        li.textContent = `[${ts}] ${message}`;
+        debugLogList.appendChild(li);
+        debugLogList.scrollTop = debugLogList.scrollHeight;
+        console.log(`[ColorMatch] ${message}`);
       }
 
-      let allMatch = true;
-      for (const peerColor of peerColors.values()) {
-        if (peerColor !== myColor) {
-          allMatch = false;
-          break;
+      function setStatus(text, state = 'warn') {
+        lobbyStatusText.textContent = text;
+        statusDot.className = 'dot ' + (state === 'ready' ? 'ready' : state === 'error' ? 'error' : '');
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+      }
+
+      // ---------------------------------------------------------
+      // 4. Dynamic Trystero Loader (Never Kills Script on Load)
+      // ---------------------------------------------------------
+      async function loadTrystero() {
+        if (trysteroMod) return trysteroMod;
+        if (!trysteroLoadPromise) {
+          setStatus('Loading Trystero...', 'warn');
+          logDebug('Importing Trystero from ' + TRYSTERO_URL);
+          trysteroLoadPromise = import(TRYSTERO_URL)
+            .then((mod) => {
+              trysteroMod = mod;
+              sdkDot.className = 'dot ready';
+              setStatus('Ready to join a room', 'ready');
+              logDebug('Loaded Trystero successfully');
+              return mod;
+            })
+            .catch((err) => {
+              trysteroLoadPromise = null;
+              sdkDot.className = 'dot error';
+              setStatus('Failed to load Trystero (check network)', 'error');
+              logDebug('Trystero import error: ' + (err && err.message ? err.message : String(err)));
+              throw err;
+            });
         }
+        return trysteroLoadPromise;
       }
 
-      if (allMatch && !isMatched) {
-        isMatched = true;
-        winSubtitle.textContent = `All ${totalPlayers} players matched on ${COLORS[myColor].name}!`;
-        winOverlay.classList.remove('hidden');
-        playWinChime();
-        if (navigator.vibrate) {
-          navigator.vibrate([100, 50, 200]);
+      // ---------------------------------------------------------
+      // 5. Utilities: Room Code, Hash, QR, Audio, Wake Lock
+      // ---------------------------------------------------------
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+        let code = '';
+        for (let i = 0; i < 4; i++) {
+          code += chars[Math.floor(Math.random() * chars.length)];
         }
-      } else if (!allMatch && isMatched) {
-        hideWinOverlay();
-      }
-    }
-
-    function hideWinOverlay() {
-      isMatched = false;
-      winOverlay.classList.add('hidden');
-    }
-
-    function setMyColor(newColorIndex) {
-      myColor = ((newColorIndex % COLORS.length) + COLORS.length) % COLORS.length;
-      renderColor();
-      if (updateMyState) {
-        updateMyState({ color: myColor });
-      }
-      checkWinCondition();
-    }
-
-    function cycleColor() {
-      if (!room || isMatched) return;
-      setMyColor(myColor + 1);
-    }
-
-    function applyLocalShuffle() {
-      hideWinOverlay();
-      // Pick a random color different from the current one
-      const offset = 1 + Math.floor(Math.random() * (COLORS.length - 1));
-      setMyColor((myColor + offset) % COLORS.length);
-    }
-
-    // ---------------------------------------------------------
-    // 7. Trystero Room Connection
-    // --------------------------------------
-        // ---------------------------------------------------------
-    function enterRoom(code) {
-      currentRoomCode = code.trim().toUpperCase() || generateRoomCode();
-      window.location.hash = `room=${currentRoomCode}`;
-
-      // Randomize starting color
-      myColor = Math.floor(Math.random() * COLORS.length);
-      peerColors.clear();
-      isMatched = false;
-
-      // Join Trystero room (identity: 'none' allows multi-tab testing on one machine)
-      room = joinRoom(
-        { appId: 'forehead-color-match-demo-v1', identity: 'none' },
-        currentRoomCode
-      );
-
-      // Sync player color state using makeUserState (with automatic fallback to makeAction)
-      if (typeof room.makeUserState === 'function') {
-        const [setPlayerState, onPlayerState] = room.makeUserState('player', { color: myColor });
-        updateMyState = (state) => setPlayerState(state);
-        onPlayerState((state, peerId) => {
-          if (peerId === selfId) return;
-          if (state && typeof state.color === 'number') {
-            peerColors.set(peerId, state.color);
-            updatePlayerCountUI();
-            checkWinCondition();
-          }
-        });
-      } else {
-        const [sendColor, onColor] = room.makeAction('playerColor');
-        updateMyState = (state) => sendColor(state);
-        onColor((state, peerId) => {
-          if (state && typeof state.color === 'number') {
-            peerColors.set(peerId, state.color);
-            updatePlayerCountUI();
-            checkWinCondition();
-          }
-        });
-        room.onPeerJoin((peerId) => {
-          sendColor({ color: myColor }, peerId);
-        });
+        return code;
       }
 
-      // Shuffle action so any player can reset the round for everyone
-      const [broadcastShuffle, onShuffle] = room.makeAction('shuffle');
-      sendShuffle = broadcastShuffle;
-      onShuffle(() => {
-        applyLocalShuffle();
-        showToast('Colors shuffled!');
-      });
-
-      room.onPeerLeave((peerId) => {
-        peerColors.delete(peerId);
-        updatePlayerCountUI();
-        checkWinCondition();
-      });
-
-      // Switch to Gameplay UI
-      hudRoomCode.textContent = currentRoomCode;
-      const url = buildShareUrl(currentRoomCode);
-      shareUrlInput.value = url;
-      renderQRCode(url);
-
-      renderColor();
-      updatePlayerCountUI();
-      lobbyScreen.classList.add('hidden');
-      gameScreen.classList.remove('hidden');
-
-      requestWakeLock();
-      tryAutoEnableTilt();
-    }
-
-    function leaveRoom() {
-      if (room) {
-        room.leave();
-        room = null;
-      }
-      peerColors.clear();
-      hideWinOverlay();
-      shareModal.classList.add('hidden');
-      releaseWakeLock();
-
-      gameScreen.classList.add('hidden');
-      lobbyScreen.classList.remove('hidden');
-    }
-
-    // ---------------------------------------------------------
-    // 8. Tilt-to-Flip Sensor Logic (DeviceOrientationEvent)
-    // ---------------------------------------------------------
-    function handleOrientation(event) {
-      if (event.beta === null || typeof event.beta === 'undefined') return;
-
-      if (!tiltActive) {
-        tiltActive = true;
-        tiltDot.classList.remove('bg-amber-400');
-        tiltDot.classList.add('bg-emerald-400');
-        tiltLabel.textContent = 'Tilt Active';
+      function readHashRoomCode() {
+        const match = window.location.hash.match(/room=([A-Za-z0-9]+)/i);
+        return match ? match[1].toUpperCase() : '';
       }
 
-      if (!room || isMatched) return;
-
-      const beta = event.beta; // Front-to-back tilt (-180 to 180)
-      const now = Date.now();
-
-      // Forehead vertical is roughly ~70° to ~110°.
-      // Tilting phone face down/up crosses < 45° or > 135°.
-      if (tiltState === 'neutral' && (beta < 45 || beta > 135)) {
-        tiltState = 'tilted';
-      } else if (tiltState === 'tilted' && beta >= 65 && beta <= 115) {
-        tiltState = 'neutral';
-        if (now - lastFlipTime > FLIP_COOLDOWN_MS) {
-          lastFlipTime = now;
-          cycleColor();
-        }
+      function buildShareUrl(code) {
+        const base = window.location.href.split('#')[0];
+        return `${base}#room=${code}`;
       }
-    }
 
-    function tryAutoEnableTilt() {
-      if (
-        typeof DeviceOrientationEvent !== 'undefined' &&
-        typeof DeviceOrientationEvent.requestPermission !== 'function'
-      ) {
-        // Non-iOS devices don't require explicit permission prompt
-        window.addEventListener('deviceorientation', handleOrientation);
+      function updateJoinButtonLabel() {
+        const val = roomInput.value.trim().toUpperCase();
+        btnJoin.textContent = val ? `Join Room ${val}` : 'Create Random Room';
       }
-    }
 
-    async function requestTiltPermission() {
-      if (typeof DeviceOrientationEvent === 'undefined') {
-        showToast('Tilt sensor not supported on this device.');
-        return;
-      }
-      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      function playWinChime() {
         try {
-          const response = await DeviceOrientationEvent.requestPermission();
-          if (response === 'granted') {
-            window.addEventListener('deviceorientation', handleOrientation);
-            tiltActive = true;
-            tiltDot.classList.remove('bg-amber-400');
-            tiltDot.classList.add('bg-emerald-400');
-            tiltLabel.textContent = 'Tilt Active';
-            showToast('Tilt sensor enabled!');
-          } else {
-            showToast('Tilt permission denied.');
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+
+          const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+          const now = audioCtx.currentTime;
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.085);
+
+            gain.gain.setValueAtTime(0.001, now + idx * 0.085);
+            gain.gain.exponentialRampToValueAtTime(0.24, now + idx * 0.085 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.085 + 0.42);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.085);
+            osc.stop(now + idx * 0.085 + 0.44);
+          });
+        } catch (err) {
+          logDebug('Audio chime skipped: ' + err.message);
+        }
+      }
+
+      async function requestWakeLock() {
+        if (!('wakeLock' in navigator)) return;
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+          logDebug('Screen Wake Lock active');
+        } catch (err) {
+          logDebug('Wake Lock unavailable: ' + err.message);
+        }
+      }
+
+      function releaseWakeLock() {
+        if (wakeLock) {
+          wakeLock.release().catch(() => {});
+          wakeLock = null;
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && room) {
+          requestWakeLock();
+        }
+      });
+
+      // ---------------------------------------------------------
+      // 6. Gameplay State & Win Detection
+      // ---------------------------------------------------------
+      function renderMyColor() {
+        const c = COLORS[myColorIdx];
+        gameScreen.style.backgroundColor = c.hex;
+        colorLabel.textContent = c.name;
+      }
+
+      function setMyColor(nextIdx) {
+        myColorIdx = ((nextIdx % COLORS.length) + COLORS.length) % COLORS.length;
+        renderMyColor();
+        if (playerState) {
+          try {
+            playerState.set({ colorIdx: myColorIdx });
+          } catch (err) {
+            logDebug('playerState.set error: ' + err.message);
+          }
+        }
+        handleStateUpdate();
+      }
+
+      function cycleColor() {
+        if (!room || isMatched) return;
+        setMyColor(myColorIdx + 1);
+      }
+
+      function scrambleLocalColor() {
+        hideWinOverlay();
+        // Pick a random color different from current
+        const offset = 1 + Math.floor(Math.random() * (COLORS.length - 1));
+        setMyColor((myColorIdx + offset) % COLORS.length);
+      }
+
+      function hideWinOverlay() {
+        isMatched = false;
+        winOverlay.classList.add('hidden');
+      }
+
+      function handleStateUpdate() {
+        if (!playerState) return;
+        const allPlayers = Object.values(playerState.getAll() || {});
+        const count = Math.max(1, allPlayers.length);
+
+        hudPlayerCount.textContent = count === 1 ? '1 player' : `${count} players`;
+        if (count < 2) {
+          waitingBanner.classList.remove('hidden');
+          hideWinOverlay();
+          return;
+        } else {
+          waitingBanner.classList.add('hidden');
+        }
+
+        // Check if >= 2 players and ALL have the exact same colorIdx
+        const firstColor = allPlayers[0] && typeof allPlayers[0].colorIdx === 'number'
+          ? allPlayers[0].colorIdx
+          : null;
+
+        const allSame = firstColor !== null && allPlayers.every(
+          (p) => p && typeof p.colorIdx === 'number' && p.colorIdx === firstColor
+        );
+
+        if (allSame && !isMatched) {
+          isMatched = true;
+          const colorName = COLORS[firstColor] ? COLORS[firstColor].name : 'the same color';
+          winSub.textContent = `All ${count} players matched on ${colorName}!`;
+          winOverlay.classList.remove('hidden');
+          playWinChime();
+          if (navigator.vibrate) {
+            navigator.vibrate([150, 80, 250]);
+          }
+          logDebug(`MATCHED! ${count} players on ${colorName}`);
+        } else if (!allSame && isMatched) {
+          hideWinOverlay();
+        }
+      }
+
+      // ---------------------------------------------------------
+      // 7. Join & Leave Room (Exact Trystero v1+ API)
+      // ---------------------------------------------------------
+      async function handleJoinRoom() {
+        if (isJoining) return;
+        isJoining = true;
+        btnJoin.disabled = true;
+
+        try {
+          let code = roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+          if (!code) {
+            code = generateRoomCode();
+            roomInput.value = code;
+          }
+
+          setStatus(`Joining room ${code}...`, 'warn');
+          const { joinRoom } = await loadTrystero();
+
+          currentRoomCode = code;
+          window.location.hash = `room=${currentRoomCode}`;
+
+          myColorIdx = Math.floor(Math.random() * COLORS.length);
+          isMatched = false;
+
+          room = joinRoom(
+            { appId: APP_ID, identity: 'none' },
+            currentRoomCode
+          );
+          logDebug(`Joined room ${currentRoomCode}`);
+
+          // Room lifecycle & error events
+          room.onUserJoin(({ userId }) => {
+            logDebug(`User joined: ${userId}`);
+            handleStateUpdate();
+          });
+
+          room.onUserLeave(({ userId }) => {
+            logDebug(`User left: ${userId}`);
+            handleStateUpdate();
+          });
+
+          room.onError((err) => {
+            const codeStr = err && err.code ? err.code : 'ERR';
+            const msgStr = err && err.message ? err.message : String(err);
+            logDebug(`Error: ${codeStr} ${msgStr}`);
+          });
+
+          // Per-player color state
+          playerState = room.makeUserState('player', { colorIdx: 0 });
+          playerState.set({ colorIdx: myColorIdx });
+          playerState.onChange(() => handleStateUpdate(), { replay: true });
+
+          // Object-based Action API for Next Round / Scramble
+          scrambleAction = room.makeAction('scramble');
+          scrambleAction.onMessage((data) => {
+            logDebug(`Scramble received (round ${data && data.roundId ? data.roundId : '?'})`);
+            scrambleLocalColor();
+            showToast('New round — colors scrambled!');
+          });
+
+          // Populate Game UI & QR Modal
+          hudRoomCode.textContent = currentRoomCode;
+          modalRoomCode.textContent = currentRoomCode;
+          const shareUrl = buildShareUrl(currentRoomCode);
+          shareUrlInput.value = shareUrl;
+          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(shareUrl)}`;
+          qrImg.onerror = () => {
+            qrImg.alt = 'QR unavailable offline — use Copy Link below';
+          };
+
+          renderMyColor();
+          handleStateUpdate();
+
+          lobbyScreen.classList.add('hidden');
+          gameScreen.classList.remove('hidden');
+
+          requestWakeLock();
+          tryAutoEnableTilt();
+        } catch (err) {
+          logDebug('Join failed: ' + (err && err.message ? err.message : String(err)));
+          setStatus('Could not join room. Tap Debug Log for details.', 'error');
+          showToast('Failed to join room');
+        } finally {
+          isJoining = false;
+          btnJoin.disabled = false;
+        }
+      }
+
+      async function handleLeaveRoom() {
+        try {
+          if (room) {
+            await room.leave();
+            logDebug(`Left room ${currentRoomCode}`);
           }
         } catch (err) {
-          showToast('Tilt requires HTTPS on mobile.');
+          logDebug('Leave error: ' + err.message);
+        } finally {
+          room = null;
+          playerState = null;
+          scrambleAction = null;
+          hideWinOverlay();
+          qrModal.classList.add('hidden');
+          releaseWakeLock();
+
+          gameScreen.classList.add('hidden');
+          lobbyScreen.classList.remove('hidden');
+          setStatus('Ready to join a room', 'ready');
         }
-      } else {
-        window.addEventListener('deviceorientation', handleOrientation);
-        showToast('Listening for tilt sensor...');
       }
-    }
 
-    // ---------------------------------------------------------
-    // 9. Event Listeners
-    // ---------------------------------------------------------
-    // Initialize room code from URL hash or random
-    roomInput.value = readHashRoomCode() || generateRoomCode();
+      // ---------------------------------------------------------
+      // 8. Forehead Tilt Detection (Portrait & Landscape)
+      // ---------------------------------------------------------
+      function handleOrientation(event) {
+        if (event.beta === null && event.gamma === null) return;
 
-    btnRandomize.addEventListener('click', () => {
-      roomInput.value = generateRoomCode();
-    });
+        if (!tiltEnabled) {
+          tiltEnabled = true;
+          tiltDot.className = 'dot ready';
+          tiltLabel.textContent = 'Tilt Active';
+        }
 
-    btnJoin.addEventListener('click', () => {
-      enterRoom(roomInput.value);
-    });
+        if (!room || isMatched) return;
 
-    roomInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') enterRoom(roomInput.value);
-    });
+        const isLandscape = window.innerWidth > window.innerHeight;
+        const now = Date.now();
 
-    btnLeave.addEventListener('click', (e) => {
-      e.stopPropagation();
-      leaveRoom();
-    });
+        if (!isLandscape) {
+          // Portrait forehead vertical: beta ~ 70°..110°
+          // Tilt down/up crosses < 45° or > 135°
+          const beta = event.beta;
+          if (beta === null) return;
 
-    btnEnableTilt.addEventListener('click', (e) => {
-      e.stopPropagation();
-      requestTiltPermission();
-    });
+          if (tiltState === 'neutral' && (beta < 45 || beta > 135)) {
+            tiltState = 'tilted';
+          } else if (tiltState === 'tilted' && beta >= 65 && beta <= 115) {
+            tiltState = 'neutral';
+            if (now - lastFlipTime > FLIP_COOLDOWN_MS) {
+              lastFlipTime = now;
+              cycleColor();
+            }
+          }
+        } else {
+          // Landscape forehead vertical: |gamma| ~ 70°..90°
+          // Tilt down/up crosses |gamma| < 45°
+          const absGamma = Math.abs(event.gamma || 0);
 
-    btnOpenShare.addEventListener('click', (e) => {
-      e.stopPropagation();
-      copyFeedback.textContent = '';
-      shareModal.classList.remove('hidden');
-    });
-
-    btnCloseShare.addEventListener('click', () => {
-      shareModal.classList.add('hidden');
-    });
-
-    shareModal.addEventListener('click', (e) => {
-      if (e.target === shareModal) shareModal.classList.add('hidden');
-    });
-
-    btnCopyUrl.addEventListener('click', () => {
-      shareUrlInput.select();
-      shareUrlInput.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        copyFeedback.textContent = 'Link copied to clipboard!';
-      } catch {
-        copyFeedback.textContent = 'Select and copy the link above.';
+          if (tiltState === 'neutral' && absGamma < 45) {
+            tiltState = 'tilted';
+          } else if (tiltState === 'tilted' && absGamma > 65) {
+            tiltState = 'neutral';
+            if (now - lastFlipTime > FLIP_COOLDOWN_MS) {
+              lastFlipTime = now;
+              cycleColor();
+            }
+          }
+        }
       }
-    });
 
-    btnShuffle.addEventListener('click', (e) => {
-      e.stopPropagation();
-      applyLocalShuffle();
-      if (sendShuffle) sendShuffle({ ts: Date.now() });
-    });
+      function tryAutoEnableTilt() {
+        if (
+          typeof DeviceOrientationEvent !== 'undefined' &&
+          typeof DeviceOrientationEvent.requestPermission !== 'function'
+        ) {
+          window.addEventListener('deviceorientation', handleOrientation);
+        }
+      }
 
-    // Desktop / Tap fallback to cycle color
-    gameScreen.addEventListener('click', (e) => {
-      if (e.target.closest('button')) return;
-      cycleColor();
-    });
+      async function requestTiltPermission() {
+        if (typeof DeviceOrientationEvent === 'undefined') {
+          showToast('Tilt sensor not supported on this device');
+          return;
+        }
 
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space' && room && shareModal.classList.contains('hidden')) {
-        e.preventDefault();
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+          try {
+            const res = await DeviceOrientationEvent.requestPermission();
+            if (res === 'granted') {
+              window.addEventListener('deviceorientation', handleOrientation);
+              tiltEnabled = true;
+              tiltDot.className = 'dot ready';
+              tiltLabel.textContent = 'Tilt Active';
+              logDebug('iOS tilt permission granted');
+              showToast('Tilt sensor enabled!');
+            } else {
+              logDebug('iOS tilt permission denied');
+              showToast('Tilt permission denied');
+            }
+          } catch (err) {
+            logDebug('Tilt permission error: ' + err.message);
+            showToast('Tilt requires HTTPS on mobile');
+          }
+        } else {
+          window.addEventListener('deviceorientation', handleOrientation);
+          logDebug('Listening for deviceorientation events');
+          showToast('Tilt sensor listening...');
+        }
+      }
+
+      // ---------------------------------------------------------
+      // 9. Attach All Event Listeners Immediately
+      // ---------------------------------------------------------
+      const initialHashCode = readHashRoomCode();
+      if (initialHashCode) {
+        roomInput.value = initialHashCode;
+        logDebug(`Pre-filled room code from URL hash: ${initialHashCode}`);
+      }
+      updateJoinButtonLabel();
+
+      roomInput.addEventListener('input', updateJoinButtonLabel);
+      roomInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleJoinRoom();
+      });
+
+      btnRandomize.addEventListener('click', () => {
+        roomInput.value = generateRoomCode();
+        updateJoinButtonLabel();
+      });
+
+      btnJoin.addEventListener('click', () => {
+        handleJoinRoom();
+      });
+
+      btnLeave.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleLeaveRoom();
+      });
+
+      btnEnableTilt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        requestTiltPermission();
+      });
+
+      btnOpenQr.addEventListener('click', (e) => {
+        e.stopPropagation();
+        copyMsg.textContent = '';
+        qrModal.classList.remove('hidden');
+      });
+
+      btnCloseQr.addEventListener('click', () => {
+        qrModal.classList.add('hidden');
+      });
+
+      qrModal.addEventListener('click', (e) => {
+        if (e.target === qrModal) qrModal.classList.add('hidden');
+      });
+
+      btnCopyUrl.addEventListener('click', () => {
+        shareUrlInput.select();
+        shareUrlInput.setSelectionRange(0, 99999);
+        try {
+          document.execCommand('copy');
+          copyMsg.textContent = 'Link copied!';
+        } catch {
+          copyMsg.textContent = 'Select and copy the link above.';
+        }
+      });
+
+      btnNextRound.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const roundId = Date.now();
+        scrambleLocalColor();
+        if (scrambleAction) {
+          try {
+            scrambleAction.send({ roundId });
+            logDebug(`Sent scramble (round ${roundId})`);
+          } catch (err) {
+            logDebug('scrambleAction.send error: ' + err.message);
+          }
+        }
+      });
+
+      // Tap screen or press Spacebar to flip color
+      gameScreen.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
         cycleColor();
-      }
-    });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && room && qrModal.classList.contains('hidden')) {
+          e.preventDefault();
+          cycleColor();
+        }
+      });
+
+      // Debug drawer controls
+      debugToggleBtn.addEventListener('click', () => {
+        debugDrawer.classList.toggle('hidden');
+      });
+
+      btnCloseDebug.addEventListener('click', () => {
+        debugDrawer.classList.add('hidden');
+      });
+
+      btnClearDebug.addEventListener('click', () => {
+        debugLogList.innerHTML = '';
+      });
+
+      // Pre-warm Trystero in the background on load
+      loadTrystero().catch(() => {});
+    })();
   </script>
 </body>
 </html>

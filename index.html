@@ -6,9 +6,9 @@
   <title>Color Match — Forehead Party Game</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --surface: #131b31;
-      --surface-2: #1c2744;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
       --border: rgba(255, 255, 255, 0.12);
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -17,7 +17,6 @@
       --success: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --radius: 20px;
     }
 
     * {
@@ -29,36 +28,39 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      min-height: 100%;
+      height: 100%;
+      min-height: 100dvh;
       background: var(--bg);
       color: var(--text);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       overscroll-behavior: none;
       user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
     }
 
     .hidden {
       display: none !important;
     }
 
-    /* ================= LOBBY SCREEN ================= */
-    #lobby-screen {
+    /* ================= SHARED LAYOUT & CARDS ================= */
+    .screen-center {
       min-height: 100dvh;
       width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px 16px 80px;
+      padding: 20px 16px 76px;
     }
 
     .card {
       width: 100%;
-      max-width: 420px;
+      max-width: 430px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 28px;
-      padding: 28px 24px;
+      padding: 26px 22px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
     }
 
@@ -68,13 +70,14 @@
       gap: 8px;
       padding: 6px 12px;
       border-radius: 999px;
-      background: var(--surface-2);
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
       color: #cbd5e1;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .dot {
@@ -83,6 +86,7 @@
       border-radius: 50%;
       background: var(--warn);
       display: inline-block;
+      flex-shrink: 0;
     }
     .dot.ready { background: var(--success); }
     .dot.error { background: var(--danger); }
@@ -96,7 +100,7 @@
     }
 
     .subtitle {
-      margin: 10px 0 20px;
+      margin: 10px 0 18px;
       font-size: 14px;
       line-height: 1.5;
       color: var(--muted);
@@ -106,20 +110,19 @@
       display: flex;
       justify-content: center;
       gap: 10px;
-      margin-bottom: 24px;
+      margin-bottom: 22px;
     }
 
     .swatch {
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       border: 2px solid rgba(255, 255, 255, 0.25);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     }
 
     .field-label {
       display: block;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
@@ -147,7 +150,6 @@
       text-align: center;
       text-transform: uppercase;
       outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
     #room-input:focus {
@@ -168,12 +170,12 @@
       gap: 8px;
     }
 
-    .btn:active {
+    .btn:active:not(:disabled) {
       transform: scale(0.97);
     }
 
     .btn:disabled {
-      opacity: 0.6;
+      opacity: 0.55;
       cursor: not-allowed;
     }
 
@@ -198,48 +200,263 @@
       background: var(--accent-hover);
     }
 
+    .btn-success {
+      width: 100%;
+      padding: 16px 20px;
+      background: var(--success);
+      color: #052e16;
+      font-size: 18px;
+      font-weight: 900;
+      box-shadow: 0 10px 25px rgba(34, 197, 94, 0.35);
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 13px 16px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary.enabled {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+
     .status-bar {
-      margin-top: 16px;
+      margin-top: 14px;
       padding: 10px 14px;
       border-radius: 14px;
-      background: rgba(0, 0, 0, 0.28);
+      background: rgba(15, 23, 42, 0.65);
       border: 1px solid var(--border);
-      font-size: 13px;
+      font-size: 12px;
       color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ================= LOBBY / WAITING ROOM ================= */
+    .lobby-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .room-code-big {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: #fff;
+    }
+
+    .btn-ghost {
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      font-size: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .qr-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .qr-box {
+      background: #fff;
+      padding: 10px;
+      border-radius: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 170px;
+      height: 170px;
+      margin-bottom: 10px;
+    }
+
+    .qr-box img {
+      width: 150px;
+      height: 150px;
+      display: block;
+      border-radius: 6px;
+    }
+
+    .copy-row {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+    }
+
+    #share-url-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      color: #cbd5e1;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .btn-copy {
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .players-box {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .players-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .player-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .player-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .player-chip.you {
+      background: rgba(99, 102, 241, 0.28);
+      border: 1px solid rgba(99, 102, 241, 0.55);
+      color: #c7d2fe;
+    }
+
+    .solo-note {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .countdown-selector {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      margin: 12px 0 14px;
     }
 
-    .status-left {
+    .seg-group {
       display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 4px;
     }
 
-    #lobby-status-text {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .tips {
-      margin-top: 18px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-      font-size: 12px;
+    .seg-btn {
+      border: none;
+      background: transparent;
       color: var(--muted);
-      line-height: 1.6;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: pointer;
     }
 
-    .tips ul {
-      margin: 6px 0 0;
-      padding-left: 18px;
+    .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
     }
 
-    /* ================= GAMEPLAY SCREEN ================= */
+    /* ================= COUNTDOWN SCREEN (NEUTRAL DARK) ================= */
+    #countdown-screen {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 30;
+    }
+
+    .forehead-prompt {
+      font-size: clamp(24px, 7vw, 42px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #f8fafc;
+      margin: 0 0 10px;
+    }
+
+    .forehead-sub {
+      font-size: 15px;
+      color: var(--muted);
+      margin: 0 0 28px;
+    }
+
+    #countdown-number {
+      font-size: clamp(110px, 34vw, 200px);
+      font-weight: 900;
+      line-height: 1;
+      color: #818cf8;
+      text-shadow: 0 0 40px rgba(99, 102, 241, 0.45);
+      animation: pulseNum 0.9s ease-out;
+    }
+
+    @keyframes pulseNum {
+      0% { transform: scale(1.3); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .lock-pill {
+      margin-top: 28px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    /* ================= ACTIVE PLAYING SCREEN ================= */
     #game-screen {
       position: fixed;
       inset: 0;
@@ -248,56 +465,9 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      transition: background-color 0.25s ease;
+      transition: background-color 0.22s ease;
       cursor: pointer;
-    }
-
-    .hud-top {
-      position: relative;
       z-index: 20;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 14px 14px 8px;
-    }
-
-    .hud-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .pill {
-      padding: 10px 14px;
-      border-radius: 16px;
-      background: rgba(0, 0, 0, 0.36);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    button.pill {
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    button.pill:active {
-      transform: scale(0.95);
-    }
-
-    .room-tag {
-      letter-spacing: 0.14em;
-      font-weight: 900;
-      font-size: 14px;
     }
 
     .center-stage {
@@ -309,70 +479,88 @@
       padding: 20px;
       text-align: center;
       pointer-events: none;
+      position: relative;
+    }
+
+    #color-symbol {
+      width: clamp(90px, 26vw, 150px);
+      height: clamp(90px, 26vw, 150px);
+      margin-bottom: 14px;
+      opacity: 0.28;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.2));
     }
 
     #color-label {
-      font-size: clamp(52px, 16vw, 112px);
+      font-size: clamp(56px, 17vw, 120px);
       font-weight: 900;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.35);
-      text-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 6px 28px rgba(0, 0, 0, 0.28);
       line-height: 1;
     }
 
-    #waiting-banner {
-      margin-top: 18px;
-      padding: 10px 18px;
-      border-radius: 999px;
-      background: rgba(0, 0, 0, 0.32);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .hud-bottom {
+    .game-bottom-bar {
       position: relative;
-      z-index: 20;
-      padding: 8px 16px 24px;
-      text-align: center;
-      pointer-events: none;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px 20px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.45), transparent);
     }
 
-    .hint-chip {
-      display: inline-block;
-      padding: 8px 14px;
-      border-radius: 999px;
-      background: rgba(0, 0, 0, 0.28);
-      color: rgba(255, 255, 255, 0.9);
-      font-size: 12px;
-      font-weight: 600;
+    .game-stat-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
-    /* ================= MODALS & OVERLAYS ================= */
-    .overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 40;
-      background: rgba(0, 0, 0, 0.72);
+    .pill {
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.38);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button.pill {
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    /* ================= WIN OVERLAY ================= */
+    #win-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
     }
 
-    .modal-card {
+    .win-card {
       width: 100%;
-      max-width: 380px;
+      max-width: 390px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 28px;
-      padding: 24px;
+      padding: 28px 24px;
       text-align: center;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
-      animation: popIn 0.22s ease-out;
+      animation: popIn 0.24s ease-out;
     }
 
     @keyframes popIn {
@@ -380,125 +568,49 @@
       to { transform: scale(1); opacity: 1; }
     }
 
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-
-    .modal-header h2 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 800;
-    }
-
-    .close-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      border: none;
-      background: var(--surface-2);
-      color: #fff;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .qr-box {
-      background: #fff;
-      padding: 14px;
+    .win-swatch {
+      width: 64px;
+      height: 64px;
       border-radius: 20px;
-      display: inline-flex;
+      margin: 0 auto 14px;
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      display: flex;
       align-items: center;
       justify-content: center;
-      margin: 12px 0 16px;
-      min-width: 220px;
-      min-height: 220px;
-    }
-
-    .qr-box img {
-      display: block;
-      width: 200px;
-      height: 200px;
-      border-radius: 8px;
-    }
-
-    .copy-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    #share-url-input {
-      flex: 1;
-      min-width: 0;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      color: #cbd5e1;
-      font-size: 12px;
-      outline: none;
-    }
-
-    .btn-copy {
-      padding: 10px 16px;
-      border-radius: 12px;
-      background: var(--accent);
-      color: #fff;
-      font-size: 13px;
-    }
-
-    #copy-msg {
-      height: 18px;
-      margin: 8px 0 0;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--success);
-    }
-
-    /* Win Celebration Overlay */
-    #win-overlay {
-      z-index: 50;
-    }
-
-    .win-emoji {
-      font-size: 64px;
-      line-height: 1;
-      margin-bottom: 10px;
     }
 
     .win-title {
-      margin: 0 0 8px;
-      font-size: 32px;
+      margin: 0 0 6px;
+      font-size: 30px;
       font-weight: 900;
-      letter-spacing: -0.02em;
+    }
+
+    .win-time {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--success);
+      margin: 0 0 8px;
     }
 
     .win-sub {
       margin: 0 0 22px;
-      font-size: 15px;
-      color: #cbd5e1;
+      font-size: 14px;
+      color: var(--muted);
     }
 
-    .btn-success {
-      width: 100%;
-      padding: 16px 20px;
-      background: var(--success);
-      color: #052e16;
-      font-size: 17px;
-      font-weight: 900;
-      box-shadow: 0 10px 25px rgba(34, 197, 94, 0.35);
+    .win-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
-    /* ================= DEBUG LOG DRAWER ================= */
+    /* ================= DEBUG LOG DRAWER & TOAST ================= */
     #debug-toggle-btn {
       position: fixed;
-      bottom: 14px;
-      right: 14px;
+      bottom: 12px;
+      right: 12px;
       z-index: 60;
-      padding: 8px 12px;
+      padding: 7px 12px;
       border-radius: 999px;
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid var(--border);
@@ -515,7 +627,7 @@
       right: 0;
       bottom: 0;
       z-index: 65;
-      max-height: 42dvh;
+      max-height: 44dvh;
       background: rgba(9, 13, 26, 0.96);
       border-top: 1px solid var(--border);
       display: flex;
@@ -567,10 +679,9 @@
       word-break: break-word;
     }
 
-    /* Toast Notification */
     #toast {
       position: fixed;
-      bottom: 64px;
+      bottom: 62px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 70;
@@ -592,9 +703,9 @@
 <body>
 
   <!-- ========================================================= -->
-  <!-- LOBBY SCREEN                                              -->
+  <!-- 1. LANDING / ROOM JOIN SCREEN                             -->
   <!-- ========================================================= -->
-  <main id="lobby-screen">
+  <main id="join-screen" class="screen-center">
     <div class="card">
       <div style="text-align: center;">
         <div class="badge">
@@ -603,20 +714,19 @@
         </div>
         <h1>Color Match</h1>
         <p class="subtitle">
-          Hold your phone to your forehead. Tilt down &amp; up to flip colors. Match the whole room without saying a word.
+          Hold your phone to your forehead. Tilt down &amp; up to flip colors. Match everyone in the room without saying a word.
         </p>
 
-        <!-- 5 Colorblind-Distinct Swatches -->
         <div class="swatches" aria-hidden="true">
-          <span class="swatch" style="background: #E63946;"></span>
-          <span class="swatch" style="background: #1D4ED8;"></span>
+          <span class="swatch" style="background: #DC2626;"></span>
+          <span class="swatch" style="background: #2563EB;"></span>
           <span class="swatch" style="background: #16A34A;"></span>
-          <span class="swatch" style="background: #EAB308;"></span>
+          <span class="swatch" style="background: #CA8A04;"></span>
           <span class="swatch" style="background: #9333EA;"></span>
         </div>
       </div>
 
-      <label for="room-input" class="field-label">Room Code</label>
+      <label for="room-input" class="field-label">4-Letter Room Code</label>
       <div class="input-row">
         <input
           id="room-input"
@@ -635,106 +745,130 @@
         Create / Join Room
       </button>
 
-      <!-- Live Status Line -->
       <div class="status-bar">
-        <div class="status-left">
-          <span id="status-dot" class="dot"></span>
-          <span id="lobby-status-text">Initializing...</span>
-        </div>
-      </div>
-
-      <div class="tips">
-        <strong>How to play &amp; test:</strong>
-        <ul>
-          <li>Leave blank or type a 4-letter code, then tap <strong>Create / Join Room</strong>.</li>
-          <li>Tap <strong>QR / Invite</strong> inside the room so friends can scan in.</li>
-          <li>Tap <strong>Enable Tilt</strong> on phones, or tap the screen / press <strong>Spacebar</strong> to flip colors.</li>
-        </ul>
+        <span id="status-dot" class="dot"></span>
+        <span id="join-status-text">Initializing...</span>
       </div>
     </div>
   </main>
 
   <!-- ========================================================= -->
-  <!-- GAMEPLAY SCREEN (FULL-SCREEN FOREHEAD MODE)               -->
+  <!-- 2. LOBBY / WAITING ROOM (NEUTRAL DARK — NO COLOR SHOWN)   -->
   <!-- ========================================================= -->
-  <section id="game-screen" class="hidden">
-    <header class="hud-top">
-      <div class="hud-group">
-        <button id="btn-open-qr" type="button" class="pill">
-          <span style="opacity: 0.75; font-size: 11px;">ROOM</span>
-          <span id="hud-room-code" class="room-tag">----</span>
-          <span style="background: rgba(255,255,255,0.22); padding: 2px 6px; border-radius: 6px; font-size: 11px;">QR</span>
-        </button>
+  <section id="lobby-screen" class="screen-center hidden">
+    <div class="card">
+      <div class="lobby-top">
+        <div>
+          <div class="field-label" style="margin-bottom: 2px;">Waiting Room</div>
+          <div id="lobby-room-code" class="room-code-big">----</div>
+        </div>
+        <button id="btn-leave-lobby" type="button" class="btn btn-ghost">Leave</button>
+      </div>
 
-        <div class="pill">
-          <span class="dot ready"></span>
-          <span id="hud-player-count">1 player</span>
+      <!-- QR Code & Share Link -->
+      <div class="qr-section">
+        <div class="qr-box">
+          <img id="qr-img" alt="Room QR Code" src="" />
+        </div>
+        <div class="copy-row">
+          <input id="share-url-input" type="text" readonly />
+          <button id="btn-copy-url" type="button" class="btn btn-copy">Copy Link</button>
         </div>
       </div>
 
-      <div class="hud-group">
-        <button id="btn-enable-tilt" type="button" class="pill">
-          <span id="tilt-dot" class="dot"></span>
-          <span id="tilt-label">Enable Tilt</span>
-        </button>
-
-        <button id="btn-leave" type="button" class="pill">
-          Leave
-        </button>
+      <!-- Connected Players -->
+      <div class="players-box">
+        <div class="players-header">
+          <span id="lobby-player-count">1 player connected</span>
+          <span class="dot ready"></span>
+        </div>
+        <div id="player-badges" class="player-badges"></div>
+        <div id="solo-note" class="solo-note">
+          Solo test mode: you can press Start now to test, or invite 2+ players to trigger a match win.
+        </div>
       </div>
-    </header>
 
+      <!-- Enable Tilt & Sound -->
+      <button id="btn-enable-sensors" type="button" class="btn btn-secondary">
+        <span id="sensor-dot" class="dot"></span>
+        <span id="sensor-btn-text">Enable Tilt &amp; Sound</span>
+      </button>
+
+      <!-- Countdown Selector -->
+      <div class="countdown-selector">
+        <span class="field-label" style="margin: 0;">Forehead Countdown</span>
+        <div class="seg-group" role="group" aria-label="Countdown duration">
+          <button type="button" class="seg-btn" data-sec="3">3s</button>
+          <button type="button" class="seg-btn active" data-sec="5">5s</button>
+          <button type="button" class="seg-btn" data-sec="8">8s</button>
+        </div>
+      </div>
+
+      <!-- Start Game -->
+      <button id="btn-start-game" type="button" class="btn btn-success">
+        Start Game
+      </button>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. SYNCHRONIZED COUNTDOWN PHASE (NEUTRAL DARK)            -->
+  <!-- ========================================================= -->
+  <section id="countdown-screen" class="hidden">
+    <h2 class="forehead-prompt">PUT PHONE ON FOREHEAD!</h2>
+    <p class="forehead-sub">Screen facing outward — get ready</p>
+    <div id="countdown-number">5</div>
+    <div class="lock-pill">🔒 Tilt locked until countdown ends</div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 4. ACTIVE PLAYING SCREEN (COLORS REVEALED)                -->
+  <!-- ========================================================= -->
+  <section id="game-screen" class="hidden">
     <div class="center-stage">
+      <div id="color-symbol" aria-hidden="true"></div>
       <div id="color-label">RED</div>
-      <div id="waiting-banner">Waiting for at least 1 more player to join...</div>
     </div>
 
-    <footer class="hud-bottom">
-      <span class="hint-chip">Tilt down &amp; up to flip • Tap screen or Spacebar to test</span>
+    <footer class="game-bottom-bar">
+      <div class="game-stat-group">
+        <div class="pill">
+          <span class="dot ready"></span>
+          <span id="game-player-count">1</span>
+        </div>
+        <div class="pill">
+          ⏱ <span id="game-timer">0.0s</span>
+        </div>
+      </div>
+
+      <button id="btn-abort-lobby" type="button" class="pill">
+        Abort / Lobby
+      </button>
     </footer>
   </section>
 
   <!-- ========================================================= -->
-  <!-- QR / INVITE MODAL                                         -->
+  <!-- 5. WIN / ROUND COMPLETE OVERLAY                           -->
   <!-- ========================================================= -->
-  <div id="qr-modal" class="overlay hidden">
-    <div class="modal-card">
-      <div class="modal-header">
-        <h2>Invite Players</h2>
-        <button id="btn-close-qr" type="button" class="close-btn" aria-label="Close">✕</button>
-      </div>
-      <p style="margin: 0; font-size: 13px; color: var(--muted);">
-        Room Code: <strong id="modal-room-code" style="color: #fff; letter-spacing: 0.12em;">----</strong>
-      </p>
-
-      <div class="qr-box">
-        <img id="qr-img" alt="Room QR Code" src="" />
-      </div>
-
-      <div class="copy-row">
-        <input id="share-url-input" type="text" readonly />
-        <button id="btn-copy-url" type="button" class="btn btn-copy">Copy Link</button>
-      </div>
-      <p id="copy-msg"></p>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- ALL MATCHED CELEBRATION OVERLAY                           -->
-  <!-- ========================================================= -->
-  <div id="win-overlay" class="overlay hidden">
-    <div class="modal-card">
-      <div class="win-emoji">🎉</div>
+  <div id="win-overlay" class="hidden">
+    <div class="win-card">
+      <div id="win-swatch" class="win-swatch"></div>
       <h2 class="win-title">ALL MATCHED!</h2>
+      <p id="win-time" class="win-time">0.0s</p>
       <p id="win-sub" class="win-sub">Everyone synced on the same color!</p>
-      <button id="btn-next-round" type="button" class="btn btn-success">
-        Next Round (Scramble)
-      </button>
+      <div class="win-actions">
+        <button id="btn-next-round" type="button" class="btn btn-success">
+          Next Round (5s Countdown)
+        </button>
+        <button id="btn-win-lobby" type="button" class="btn btn-secondary">
+          Back to Lobby
+        </button>
+      </div>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- DEBUG LOG DRAWER & TOAST                                  -->
+  <!-- 6. ON-SCREEN DEBUG LOG & TOAST                            -->
   <!-- ========================================================= -->
   <button id="debug-toggle-btn" type="button">Debug Log</button>
 
@@ -752,102 +886,149 @@
   <div id="toast" class="hidden"></div>
 
   <!-- ========================================================= -->
-  <!-- APPLICATION LOGIC (NO STATIC TOP-LEVEL IMPORTS)           -->
+  <!-- APPLICATION LOGIC                                         -->
   <!-- ========================================================= -->
   <script>
     (() => {
       // ---------------------------------------------------------
-      // 1. Constants & Game State
+      // 1. Constants & Colors (5 High-Contrast + SVG Symbols)
       // ---------------------------------------------------------
       const COLORS = [
-        { name: 'Red',    hex: '#E63946' },
-        { name: 'Blue',   hex: '#1D4ED8' },
-        { name: 'Green',  hex: '#16A34A' },
-        { name: 'Yellow', hex: '#EAB308' },
-        { name: 'Purple', hex: '#9333EA' }
+        {
+          name: 'Red',
+          hex: '#DC2626',
+          svg: '<svg viewBox="0 0 100 100" fill="white"><circle cx="50" cy="50" r="40"/></svg>'
+        },
+        {
+          name: 'Blue',
+          hex: '#2563EB',
+          svg: '<svg viewBox="0 0 100 100" fill="white"><polygon points="50,10 92,85 8,85"/></svg>'
+        },
+        {
+          name: 'Green',
+          hex: '#16A34A',
+          svg: '<svg viewBox="0 0 100 100" fill="white"><rect x="16" y="16" width="68" height="68" rx="10"/></svg>'
+        },
+        {
+          name: 'Yellow',
+          hex: '#CA8A04',
+          svg: '<svg viewBox="0 0 100 100" fill="white"><polygon points="50,8 92,50 50,92 8,50"/></svg>'
+        },
+        {
+          name: 'Purple',
+          hex: '#9333EA',
+          svg: '<svg viewBox="0 0 100 100" fill="white"><polygon points="50,8 62,36 93,38 69,58 77,89 50,72 23,89 31,58 7,38 38,36"/></svg>'
+        }
       ];
 
       const TRYSTERO_URL = 'https://esm.run/trystero';
-      const APP_ID = 'dancpsu.github.io/color-match';
+      const APP_ID = 'forehead-color-match-v2';
 
+      // ---------------------------------------------------------
+      // 2. Application State
+      // ---------------------------------------------------------
       let trysteroMod = null;
       let trysteroLoadPromise = null;
 
       let room = null;
+      let selfUserId = '';
       let playerState = null;
-      let scrambleAction = null;
+      let startRoundAction = null;
       let currentRoomCode = '';
-      let myColorIdx = 0;
-      let isMatched = false;
       let isJoining = false;
 
-      // Tilt sensor state machine
-      let tiltEnabled = false;
+      // Phases: 'join' | 'lobby' | 'countdown' | 'playing' | 'win'
+      let phase = 'join';
+      let selectedCountdownSec = 5;
+      let currentRound = 0;
+      let myColorIdx = -1;
+      let pendingAssignedColor = 0;
+
+      // Timers
+      let countdownInterval = null;
+      let settleTimer = null;
+      let roundStartTime = 0;
+      let elapsedTimerInterval = null;
+
+      // Tilt & Audio
+      let tiltPermissionGranted = false;
+      let tiltUnlocked = false;
       let tiltState = 'neutral'; // 'neutral' | 'tilted'
       let lastFlipTime = 0;
       const FLIP_COOLDOWN_MS = 650;
 
-      // Wake Lock & Audio
-      let wakeLock = null;
       let audioCtx = null;
+      let wakeLock = null;
       let toastTimer = null;
 
-      // ---------------------------------------------------------
-      // 2. DOM References
-      // ---------------------------------------------------------
-      const lobbyScreen     = document.getElementById('lobby-screen');
-      const gameScreen      = document.getElementById('game-screen');
-      const roomInput       = document.getElementById('room-input');
-      const btnRandomize    = document.getElementById('btn-randomize');
-      const btnJoin         = document.getElementById('btn-join');
-      const sdkDot          = document.getElementById('sdk-dot');
-      const statusDot       = document.getElementById('status-dot');
-      const lobbyStatusText = document.getElementById('lobby-status-text');
-
-      const hudRoomCode     = document.getElementById('hud-room-code');
-      const hudPlayerCount  = document.getElementById('hud-player-count');
-      const btnOpenQr       = document.getElementById('btn-open-qr');
-      const btnEnableTilt   = document.getElementById('btn-enable-tilt');
-      const tiltDot         = document.getElementById('tilt-dot');
-      const tiltLabel       = document.getElementById('tilt-label');
-      const btnLeave        = document.getElementById('btn-leave');
-      const colorLabel      = document.getElementById('color-label');
-      const waitingBanner   = document.getElementById('waiting-banner');
-
-      const qrModal         = document.getElementById('qr-modal');
-      const btnCloseQr      = document.getElementById('btn-close-qr');
-      const modalRoomCode   = document.getElementById('modal-room-code');
-      const qrImg           = document.getElementById('qr-img');
-      const shareUrlInput   = document.getElementById('share-url-input');
-      const btnCopyUrl      = document.getElementById('btn-copy-url');
-      const copyMsg         = document.getElementById('copy-msg');
-
-      const winOverlay      = document.getElementById('win-overlay');
-      const winSub          = document.getElementById('win-sub');
-      const btnNextRound    = document.getElementById('btn-next-round');
-
-      const debugToggleBtn  = document.getElementById('debug-toggle-btn');
-      const debugDrawer     = document.getElementById('debug-drawer');
-      const btnClearDebug   = document.getElementById('btn-clear-debug');
-      const btnCloseDebug   = document.getElementById('btn-close-debug');
-      const debugLogList    = document.getElementById('debug-log-list');
-      const toastEl         = document.getElementById('toast');
+      // Track known peers
+      const peerIds = new Set();
 
       // ---------------------------------------------------------
-      // 3. Debug Logging & Status UI
+      // 3. DOM References
       // ---------------------------------------------------------
-      function logDebug(message) {
-        const now = new Date();
-        const ts = now.toTimeString().split(' ')[0];
+      const joinScreen       = document.getElementById('join-screen');
+      const lobbyScreen      = document.getElementById('lobby-screen');
+      const countdownScreen  = document.getElementById('countdown-screen');
+      const gameScreen       = document.getElementById('game-screen');
+      const winOverlay       = document.getElementById('win-overlay');
+
+      const sdkDot           = document.getElementById('sdk-dot');
+      const statusDot        = document.getElementById('status-dot');
+      const joinStatusText   = document.getElementById('join-status-text');
+      const roomInput        = document.getElementById('room-input');
+      const btnRandomize     = document.getElementById('btn-randomize');
+      const btnJoin          = document.getElementById('btn-join');
+
+      const lobbyRoomCode    = document.getElementById('lobby-room-code');
+      const btnLeaveLobby    = document.getElementById('btn-leave-lobby');
+      const qrImg            = document.getElementById('qr-img');
+      const shareUrlInput    = document.getElementById('share-url-input');
+      const btnCopyUrl       = document.getElementById('btn-copy-url');
+      const lobbyPlayerCount = document.getElementById('lobby-player-count');
+      const playerBadges     = document.getElementById('player-badges');
+      const soloNote         = document.getElementById('solo-note');
+      const btnEnableSensors = document.getElementById('btn-enable-sensors');
+      const sensorDot        = document.getElementById('sensor-dot');
+      const sensorBtnText    = document.getElementById('sensor-btn-text');
+      const segButtons       = document.querySelectorAll('.seg-btn');
+      const btnStartGame     = document.getElementById('btn-start-game');
+
+      const countdownNumber  = document.getElementById('countdown-number');
+
+      const colorSymbol      = document.getElementById('color-symbol');
+      const colorLabel       = document.getElementById('color-label');
+      const gamePlayerCount  = document.getElementById('game-player-count');
+      const gameTimerEl      = document.getElementById('game-timer');
+      const btnAbortLobby    = document.getElementById('btn-abort-lobby');
+
+      const winSwatch        = document.getElementById('win-swatch');
+      const winTimeEl        = document.getElementById('win-time');
+      const winSubEl         = document.getElementById('win-sub');
+      const btnNextRound     = document.getElementById('btn-next-round');
+      const btnWinLobby      = document.getElementById('btn-win-lobby');
+
+      const debugToggleBtn   = document.getElementById('debug-toggle-btn');
+      const debugDrawer      = document.getElementById('debug-drawer');
+      const btnClearDebug    = document.getElementById('btn-clear-debug');
+      const btnCloseDebug    = document.getElementById('btn-close-debug');
+      const debugLogList     = document.getElementById('debug-log-list');
+      const toastEl          = document.getElementById('toast');
+
+      // ---------------------------------------------------------
+      // 4. Logging & Toast Helpers
+      // ---------------------------------------------------------
+      function logDebug(msg) {
+        const ts = new Date().toTimeString().split(' ')[0];
         const li = document.createElement('li');
-        li.textContent = `[${ts}] ${message}`;
+        li.textContent = `[${ts}] ${msg}`;
         debugLogList.appendChild(li);
         debugLogList.scrollTop = debugLogList.scrollHeight;
-        console.log(`[ColorMatch] ${message}`);
+        console.log(`[ColorMatch] ${msg}`);
       }
 
-      function setStatus(text, state = 'warn') {
-        lobbyStatusText.textContent = text;
+      function setJoinStatus(text, state = 'warn') {
+        joinStatusText.textContent = text;
         statusDot.className = 'dot ' + (state === 'ready' ? 'ready' : state === 'error' ? 'error' : '');
       }
 
@@ -855,92 +1036,79 @@
         toastEl.textContent = msg;
         toastEl.classList.remove('hidden');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
       }
 
       // ---------------------------------------------------------
-      // 4. Dynamic Trystero Loader (Never Kills Script on Load)
+      // 5. Phase Switching
       // ---------------------------------------------------------
-      async function loadTrystero() {
-        if (trysteroMod) return trysteroMod;
-        if (!trysteroLoadPromise) {
-          setStatus('Loading Trystero...', 'warn');
-          logDebug('Importing Trystero from ' + TRYSTERO_URL);
-          trysteroLoadPromise = import(TRYSTERO_URL)
-            .then((mod) => {
-              trysteroMod = mod;
-              sdkDot.className = 'dot ready';
-              setStatus('Ready to join a room', 'ready');
-              logDebug('Loaded Trystero successfully');
-              return mod;
-            })
-            .catch((err) => {
-              trysteroLoadPromise = null;
-              sdkDot.className = 'dot error';
-              setStatus('Failed to load Trystero (check network)', 'error');
-              logDebug('Trystero import error: ' + (err && err.message ? err.message : String(err)));
-              throw err;
-            });
-        }
-        return trysteroLoadPromise;
+      function setPhase(nextPhase) {
+        phase = nextPhase;
+        joinScreen.classList.toggle('hidden', phase !== 'join');
+        lobbyScreen.classList.toggle('hidden', phase !== 'lobby');
+        countdownScreen.classList.toggle('hidden', phase !== 'countdown');
+        gameScreen.classList.toggle('hidden', phase !== 'playing' && phase !== 'win');
+        winOverlay.classList.toggle('hidden', phase !== 'win');
       }
 
       // ---------------------------------------------------------
-      // 5. Utilities: Room Code, Hash, QR, Audio, Wake Lock
+      // 6. Web Audio API (Tick, Go, Flip Click, Win Fanfare)
       // ---------------------------------------------------------
-      function generateRoomCode() {
-        const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ';
-        let code = '';
-        for (let i = 0; i < 4; i++) {
-          code += chars[Math.floor(Math.random() * chars.length)];
-        }
-        return code;
-      }
-
-      function readHashRoomCode() {
-        const match = window.location.hash.match(/room=([A-Za-z0-9]+)/i);
-        return match ? match[1].toUpperCase() : '';
-      }
-
-      function buildShareUrl(code) {
-        const base = window.location.href.split('#')[0];
-        return `${base}#room=${code}`;
-      }
-
-      function updateJoinButtonLabel() {
-        const val = roomInput.value.trim().toUpperCase();
-        btnJoin.textContent = val ? `Join Room ${val}` : 'Create Random Room';
-      }
-
-      function playWinChime() {
+      function unlockAudio() {
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
           if (!audioCtx) audioCtx = new AudioCtx();
-          if (audioCtx.state === 'suspended') audioCtx.resume();
-
-          const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
-          const now = audioCtx.currentTime;
-          notes.forEach((freq, idx) => {
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, now + idx * 0.085);
-
-            gain.gain.setValueAtTime(0.001, now + idx * 0.085);
-            gain.gain.exponentialRampToValueAtTime(0.24, now + idx * 0.085 + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.085 + 0.42);
-
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start(now + idx * 0.085);
-            osc.stop(now + idx * 0.085 + 0.44);
-          });
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
         } catch (err) {
-          logDebug('Audio chime skipped: ' + err.message);
+          logDebug('Audio unlock error: ' + err.message);
         }
       }
 
+      function playTone(freq, duration, type = 'sine', volume = 0.2, delay = 0) {
+        try {
+          unlockAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch {}
+      }
+
+      function playTickBeep() {
+        playTone(660, 0.11, 'sine', 0.22);
+      }
+
+      function playGoChime() {
+        playTone(880, 0.18, 'triangle', 0.26, 0);
+        playTone(1174.66, 0.32, 'triangle', 0.26, 0.1);
+      }
+
+      function playFlipClick() {
+        playTone(520, 0.06, 'triangle', 0.16);
+      }
+
+      function playWinFanfare() {
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+        notes.forEach((f, i) => playTone(f, 0.45, 'triangle', 0.24, i * 0.085));
+      }
+
+      // ---------------------------------------------------------
+      // 7. Screen Wake Lock
+      // ---------------------------------------------------------
       async function requestWakeLock() {
         if (!('wakeLock' in navigator)) return;
         try {
@@ -965,215 +1133,115 @@
       });
 
       // ---------------------------------------------------------
-      // 6. Gameplay State & Win Detection
+      // 8. Dynamic Trystero Loader
       // ---------------------------------------------------------
-      function renderMyColor() {
-        const c = COLORS[myColorIdx];
-        gameScreen.style.backgroundColor = c.hex;
-        colorLabel.textContent = c.name;
-      }
-
-      function setMyColor(nextIdx) {
-        myColorIdx = ((nextIdx % COLORS.length) + COLORS.length) % COLORS.length;
-        renderMyColor();
-        if (playerState) {
-          try {
-            playerState.set({ colorIdx: myColorIdx });
-          } catch (err) {
-            logDebug('playerState.set error: ' + err.message);
-          }
+      async function loadTrystero() {
+        if (trysteroMod) return trysteroMod;
+        if (!trysteroLoadPromise) {
+          setJoinStatus('Loading Trystero...', 'warn');
+          logDebug('Importing Trystero from ' + TRYSTERO_URL);
+          trysteroLoadPromise = import(TRYSTERO_URL)
+            .then((mod) => {
+              trysteroMod = mod;
+              sdkDot.className = 'dot ready';
+              setJoinStatus('Ready to join a room', 'ready');
+              logDebug('Trystero loaded successfully');
+              return mod;
+            })
+            .catch((err) => {
+              trysteroLoadPromise = null;
+              sdkDot.className = 'dot error';
+              setJoinStatus('Failed to load Trystero (check connection)', 'error');
+              logDebug('Trystero import error: ' + (err?.message || String(err)));
+              throw err;
+            });
         }
-        handleStateUpdate();
+        return trysteroLoadPromise;
       }
 
-      function cycleColor() {
-        if (!room || isMatched) return;
-        setMyColor(myColorIdx + 1);
+      // ---------------------------------------------------------
+      // 9. URL & Room Code Helpers
+      // ---------------------------------------------------------
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+        let out = '';
+        for (let i = 0; i < 4; i++) {
+          out += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return out;
       }
 
-      function scrambleLocalColor() {
-        hideWinOverlay();
-        // Pick a random color different from current
-        const offset = 1 + Math.floor(Math.random() * (COLORS.length - 1));
-        setMyColor((myColorIdx + offset) % COLORS.length);
+      function readUrlRoomCode() {
+        const params = new URLSearchParams(window.location.search);
+        const qRoom = params.get('room');
+        if (qRoom) return qRoom.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const hashMatch = window.location.hash.match(/room=([A-Za-z0-9]+)/i);
+        if (hashMatch) return hashMatch[1].toUpperCase();
+        return '';
       }
 
-      function hideWinOverlay() {
-        isMatched = false;
-        winOverlay.classList.add('hidden');
+      function buildShareUrl(code) {
+        const base = window.location.href.split('?')[0].split('#')[0];
+        return `${base}?room=${code}`;
       }
 
-      function handleStateUpdate() {
-        if (!playerState) return;
-        const allPlayers = Object.values(playerState.getAll() || {});
-        const count = Math.max(1, allPlayers.length);
+      function updateJoinBtnText() {
+        const val = roomInput.value.trim().toUpperCase();
+        btnJoin.textContent = val ? `Join Room ${val}` : 'Create Random Room';
+      }
 
-        hudPlayerCount.textContent = count === 1 ? '1 player' : `${count} players`;
-        if (count < 2) {
-          waitingBanner.classList.remove('hidden');
-          hideWinOverlay();
+      // ---------------------------------------------------------
+      // 10. Tilt Sensor & Permission
+      // ---------------------------------------------------------
+      function markSensorsEnabled() {
+        tiltPermissionGranted = true;
+        sensorDot.className = 'dot ready';
+        sensorBtnText.textContent = 'Tilt & Sound Enabled';
+        btnEnableSensors.classList.add('enabled');
+      }
+
+      async function enableTiltAndSound(silent = false) {
+        unlockAudio();
+        if (typeof DeviceOrientationEvent === 'undefined') {
+          if (!silent) showToast('Sound enabled (no tilt sensor on this device)');
+          markSensorsEnabled();
           return;
+        }
+
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+          try {
+            const res = await DeviceOrientationEvent.requestPermission();
+            if (res === 'granted') {
+              window.addEventListener('deviceorientation', handleOrientation);
+              markSensorsEnabled();
+              logDebug('iOS tilt permission granted');
+              if (!silent) showToast('Tilt & Sound enabled!');
+            } else {
+              logDebug('iOS tilt permission denied');
+              if (!silent) showToast('Tilt permission denied — tap screen to flip');
+            }
+          } catch (err) {
+            logDebug('Tilt permission error: ' + err.message);
+            if (!silent) showToast('Tilt requires HTTPS on mobile');
+          }
         } else {
-          waitingBanner.classList.add('hidden');
-        }
-
-        // Check if >= 2 players and ALL have the exact same colorIdx
-        const firstColor = allPlayers[0] && typeof allPlayers[0].colorIdx === 'number'
-          ? allPlayers[0].colorIdx
-          : null;
-
-        const allSame = firstColor !== null && allPlayers.every(
-          (p) => p && typeof p.colorIdx === 'number' && p.colorIdx === firstColor
-        );
-
-        if (allSame && !isMatched) {
-          isMatched = true;
-          const colorName = COLORS[firstColor] ? COLORS[firstColor].name : 'the same color';
-          winSub.textContent = `All ${count} players matched on ${colorName}!`;
-          winOverlay.classList.remove('hidden');
-          playWinChime();
-          if (navigator.vibrate) {
-            navigator.vibrate([150, 80, 250]);
-          }
-          logDebug(`MATCHED! ${count} players on ${colorName}`);
-        } else if (!allSame && isMatched) {
-          hideWinOverlay();
+          window.addEventListener('deviceorientation', handleOrientation);
+          markSensorsEnabled();
+          logDebug('Listening for deviceorientation');
+          if (!silent) showToast('Tilt & Sound enabled!');
         }
       }
 
-      // ---------------------------------------------------------
-      // 7. Join & Leave Room (Exact Trystero v1+ API)
-      // ---------------------------------------------------------
-      async function handleJoinRoom() {
-        if (isJoining) return;
-        isJoining = true;
-        btnJoin.disabled = true;
-
-        try {
-          let code = roomInput.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-          if (!code) {
-            code = generateRoomCode();
-            roomInput.value = code;
-          }
-
-          setStatus(`Joining room ${code}...`, 'warn');
-          const { joinRoom } = await loadTrystero();
-
-          currentRoomCode = code;
-          window.location.hash = `room=${currentRoomCode}`;
-
-          myColorIdx = Math.floor(Math.random() * COLORS.length);
-          isMatched = false;
-
-          room = joinRoom(
-            { appId: APP_ID, identity: 'none' },
-            currentRoomCode
-          );
-          logDebug(`Joined room ${currentRoomCode}`);
-
-          // Room lifecycle & error events
-          room.onUserJoin(({ userId }) => {
-            logDebug(`User joined: ${userId}`);
-            handleStateUpdate();
-          });
-
-          room.onUserLeave(({ userId }) => {
-            logDebug(`User left: ${userId}`);
-            handleStateUpdate();
-          });
-
-          room.onError((err) => {
-            const codeStr = err && err.code ? err.code : 'ERR';
-            const msgStr = err && err.message ? err.message : String(err);
-            logDebug(`Error: ${codeStr} ${msgStr}`);
-          });
-
-          // Per-player color state
-          playerState = room.makeUserState('player', { colorIdx: 0 });
-          playerState.set({ colorIdx: myColorIdx });
-          playerState.onChange(() => handleStateUpdate(), { replay: true });
-
-          // Object-based Action API for Next Round / Scramble
-          scrambleAction = room.makeAction('scramble');
-          scrambleAction.onMessage((data) => {
-            logDebug(`Scramble received (round ${data && data.roundId ? data.roundId : '?'})`);
-            scrambleLocalColor();
-            showToast('New round — colors scrambled!');
-          });
-
-          // Populate Game UI & QR Modal
-          hudRoomCode.textContent = currentRoomCode;
-          modalRoomCode.textContent = currentRoomCode;
-          const shareUrl = buildShareUrl(currentRoomCode);
-          shareUrlInput.value = shareUrl;
-          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(shareUrl)}`;
-          qrImg.onerror = () => {
-            qrImg.alt = 'QR unavailable offline — use Copy Link below';
-          };
-
-          renderMyColor();
-          handleStateUpdate();
-
-          lobbyScreen.classList.add('hidden');
-          gameScreen.classList.remove('hidden');
-
-          requestWakeLock();
-          tryAutoEnableTilt();
-        } catch (err) {
-          logDebug('Join failed: ' + (err && err.message ? err.message : String(err)));
-          setStatus('Could not join room. Tap Debug Log for details.', 'error');
-          showToast('Failed to join room');
-        } finally {
-          isJoining = false;
-          btnJoin.disabled = false;
-        }
-      }
-
-      async function handleLeaveRoom() {
-        try {
-          if (room) {
-            await room.leave();
-            logDebug(`Left room ${currentRoomCode}`);
-          }
-        } catch (err) {
-          logDebug('Leave error: ' + err.message);
-        } finally {
-          room = null;
-          playerState = null;
-          scrambleAction = null;
-          hideWinOverlay();
-          qrModal.classList.add('hidden');
-          releaseWakeLock();
-
-          gameScreen.classList.add('hidden');
-          lobbyScreen.classList.remove('hidden');
-          setStatus('Ready to join a room', 'ready');
-        }
-      }
-
-      // ---------------------------------------------------------
-      // 8. Forehead Tilt Detection (Portrait & Landscape)
-      // ---------------------------------------------------------
       function handleOrientation(event) {
+        if (phase !== 'playing' || !tiltUnlocked) return;
         if (event.beta === null && event.gamma === null) return;
-
-        if (!tiltEnabled) {
-          tiltEnabled = true;
-          tiltDot.className = 'dot ready';
-          tiltLabel.textContent = 'Tilt Active';
-        }
-
-        if (!room || isMatched) return;
 
         const isLandscape = window.innerWidth > window.innerHeight;
         const now = Date.now();
 
         if (!isLandscape) {
-          // Portrait forehead vertical: beta ~ 70°..110°
-          // Tilt down/up crosses < 45° or > 135°
           const beta = event.beta;
           if (beta === null) return;
-
           if (tiltState === 'neutral' && (beta < 45 || beta > 135)) {
             tiltState = 'tilted';
           } else if (tiltState === 'tilted' && beta >= 65 && beta <= 115) {
@@ -1184,10 +1252,7 @@
             }
           }
         } else {
-          // Landscape forehead vertical: |gamma| ~ 70°..90°
-          // Tilt down/up crosses |gamma| < 45°
           const absGamma = Math.abs(event.gamma || 0);
-
           if (tiltState === 'neutral' && absGamma < 45) {
             tiltState = 'tilted';
           } else if (tiltState === 'tilted' && absGamma > 65) {
@@ -1200,147 +1265,436 @@
         }
       }
 
-      function tryAutoEnableTilt() {
-        if (
-          typeof DeviceOrientationEvent !== 'undefined' &&
-          typeof DeviceOrientationEvent.requestPermission !== 'function'
-        ) {
-          window.addEventListener('deviceorientation', handleOrientation);
+      // ---------------------------------------------------------
+      // 11. Lobby & Player List Rendering
+      // ---------------------------------------------------------
+      function getAllConnectedUserIds() {
+        const ids = new Set();
+        if (selfUserId) ids.add(selfUserId);
+        peerIds.forEach((id) => ids.add(id));
+        if (playerState) {
+          Object.keys(playerState.getAll() || {}).forEach((id) => ids.add(id));
         }
+        return Array.from(ids);
       }
 
-      async function requestTiltPermission() {
-        if (typeof DeviceOrientationEvent === 'undefined') {
-          showToast('Tilt sensor not supported on this device');
-          return;
-        }
+      function renderLobbyPlayers() {
+        const ids = getAllConnectedUserIds();
+        const count = Math.max(1, ids.length);
+        lobbyPlayerCount.textContent = count === 1 ? '1 player connected' : `${count} players connected`;
+        gamePlayerCount.textContent = String(count);
+        soloNote.classList.toggle('hidden', count >= 2);
 
-        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-          try {
-            const res = await DeviceOrientationEvent.requestPermission();
-            if (res === 'granted') {
-              window.addEventListener('deviceorientation', handleOrientation);
-              tiltEnabled = true;
-              tiltDot.className = 'dot ready';
-              tiltLabel.textContent = 'Tilt Active';
-              logDebug('iOS tilt permission granted');
-              showToast('Tilt sensor enabled!');
-            } else {
-              logDebug('iOS tilt permission denied');
-              showToast('Tilt permission denied');
-            }
-          } catch (err) {
-            logDebug('Tilt permission error: ' + err.message);
-            showToast('Tilt requires HTTPS on mobile');
+        playerBadges.innerHTML = '';
+        ids.forEach((id, idx) => {
+          const isYou = id === selfUserId;
+          const chip = document.createElement('span');
+          chip.className = 'player-chip' + (isYou ? ' you' : '');
+          chip.textContent = isYou ? `You (${id.slice(0, 4)})` : `Player ${idx + 1} (${id.slice(0, 4)})`;
+          playerBadges.appendChild(chip);
+        });
+      }
+
+      // ---------------------------------------------------------
+      // 12. Round Flow: Start -> Countdown -> Playing -> Win
+      // ---------------------------------------------------------
+      function buildNonMatchingAssignments(userIds) {
+        const assignments = {};
+        if (userIds.length === 0) return assignments;
+
+        userIds.forEach((id) => {
+          assignments[id] = Math.floor(Math.random() * COLORS.length);
+        });
+
+        // Guarantee at least two different colors if 2+ players
+        if (userIds.length >= 2) {
+          const first = assignments[userIds[0]];
+          const allSame = userIds.every((id) => assignments[id] === first);
+          if (allSame) {
+            const lastId = userIds[userIds.length - 1];
+            const offset = 1 + Math.floor(Math.random() * (COLORS.length - 1));
+            assignments[lastId] = (first + offset) % COLORS.length;
           }
+        }
+        return assignments;
+      }
+
+      function triggerStartRound() {
+        if (!room || !startRoundAction) return;
+        unlockAudio();
+        if (!tiltPermissionGranted) {
+          enableTiltAndSound(true);
+        }
+
+        const userIds = getAllConnectedUserIds();
+        const assignments = buildNonMatchingAssignments(userIds);
+        const payload = {
+          round: currentRound + 1,
+          countdownSec: selectedCountdownSec,
+          assignments
+        };
+
+        logDebug(`Broadcasting start-round #${payload.round} (${payload.countdownSec}s) for ${userIds.length} player(s)`);
+        try {
+          startRoundAction.send(payload);
+        } catch (err) {
+          logDebug('startRoundAction.send error: ' + err.message);
+        }
+        beginCountdown(payload);
+      }
+
+      function clearRoundTimers() {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+        clearTimeout(settleTimer);
+        settleTimer = null;
+        clearInterval(elapsedTimerInterval);
+        elapsedTimerInterval = null;
+      }
+
+      function beginCountdown(payload) {
+        clearRoundTimers();
+        currentRound = payload.round || (currentRound + 1);
+        const totalSec = payload.countdownSec || 5;
+        selectedCountdownSec = totalSec;
+
+        // Determine our assigned color, but DO NOT show it yet
+        if (payload.assignments && typeof payload.assignments[selfUserId] === 'number') {
+          pendingAssignedColor = payload.assignments[selfUserId];
         } else {
-          window.addEventListener('deviceorientation', handleOrientation);
-          logDebug('Listening for deviceorientation events');
-          showToast('Tilt sensor listening...');
+          pendingAssignedColor = Math.floor(Math.random() * COLORS.length);
+        }
+
+        // Keep tilt locked and state hidden during countdown
+        tiltUnlocked = false;
+        tiltState = 'neutral';
+        myColorIdx = -1;
+        if (playerState) {
+          playerState.set({ colorIdx: -1, inGame: false });
+        }
+
+        setPhase('countdown');
+
+        let remaining = totalSec;
+        const renderTick = () => {
+          countdownNumber.textContent = String(remaining);
+          // Retrigger CSS animation
+          countdownNumber.style.animation = 'none';
+          void countdownNumber.offsetWidth;
+          countdownNumber.style.animation = '';
+          playTickBeep();
+          if (navigator.vibrate) navigator.vibrate(50);
+        };
+
+        renderTick();
+        countdownInterval = setInterval(() => {
+          remaining -= 1;
+          if (remaining > 0) {
+            renderTick();
+          } else {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+            enterPlayingPhase();
+          }
+        }, 1000);
+      }
+
+      function renderColorScreen(idx) {
+        const c = COLORS[idx] || COLORS[0];
+        gameScreen.style.backgroundColor = c.hex;
+        colorLabel.textContent = c.name;
+        colorSymbol.innerHTML = c.svg;
+      }
+
+      function enterPlayingPhase() {
+        playGoChime();
+        if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+
+        myColorIdx = pendingAssignedColor;
+        renderColorScreen(myColorIdx);
+        setPhase('playing');
+
+        // Start elapsed timer
+        roundStartTime = performance.now();
+        gameTimerEl.textContent = '0.0s';
+        elapsedTimerInterval = setInterval(() => {
+          const sec = (performance.now() - roundStartTime) / 1000;
+          gameTimerEl.textContent = `${sec.toFixed(1)}s`;
+        }, 100);
+
+        // Sync active color to room
+        if (playerState) {
+          playerState.set({ colorIdx: myColorIdx, inGame: true });
+        }
+
+        // 600ms settle grace period before unlocking tilt-to-flip
+        tiltUnlocked = false;
+        tiltState = 'neutral';
+        settleTimer = setTimeout(() => {
+          tiltUnlocked = true;
+          logDebug('Tilt-to-flip unlocked');
+        }, 600);
+
+        checkWinCondition();
+      }
+
+      function cycleColor() {
+        if (phase !== 'playing') return;
+        myColorIdx = (myColorIdx + 1) % COLORS.length;
+        renderColorScreen(myColorIdx);
+        playFlipClick();
+        if (navigator.vibrate) navigator.vibrate(35);
+
+        if (playerState) {
+          try {
+            playerState.set({ colorIdx: myColorIdx, inGame: true });
+          } catch (err) {
+            logDebug('playerState.set error: ' + err.message);
+          }
+        }
+        checkWinCondition();
+      }
+
+      function checkWinCondition() {
+        if (phase !== 'playing' || !playerState) return;
+        const allStates = Object.values(playerState.getAll() || {});
+        const activePlayers = allStates.filter((p) => p && p.inGame && typeof p.colorIdx === 'number' && p.colorIdx >= 0);
+
+        gamePlayerCount.textContent = String(Math.max(1, activePlayers.length));
+
+        if (activePlayers.length < 2) return;
+
+        const targetColor = activePlayers[0].colorIdx;
+        const allMatched = activePlayers.every((p) => p.colorIdx === targetColor);
+
+        if (allMatched) {
+          triggerWin(targetColor, activePlayers.length);
+        }
+      }
+
+      function triggerWin(matchedColorIdx, playerCount) {
+        clearRoundTimers();
+        tiltUnlocked = false;
+
+        const elapsedSec = ((performance.now() - roundStartTime) / 1000).toFixed(1);
+        const c = COLORS[matchedColorIdx] || COLORS[0];
+
+        winSwatch.style.backgroundColor = c.hex;
+        winSwatch.innerHTML = c.svg;
+        winTimeEl.textContent = `${elapsedSec}s`;
+        winSubEl.textContent = `All ${playerCount} players matched on ${c.name}!`;
+        btnNextRound.textContent = `Next Round (${selectedCountdownSec}s Countdown)`;
+
+        setPhase('win');
+        playWinFanfare();
+        if (navigator.vibrate) navigator.vibrate([160, 80, 240]);
+        logDebug(`WIN! ${playerCount} players matched on ${c.name} in ${elapsedSec}s`);
+      }
+
+      function returnToLobby() {
+        clearRoundTimers();
+        tiltUnlocked = false;
+        myColorIdx = -1;
+        if (playerState) {
+          try {
+            playerState.set({ colorIdx: -1, inGame: false });
+          } catch {}
+        }
+        setPhase('lobby');
+        renderLobbyPlayers();
+        logDebug('Returned to Lobby');
+      }
+
+      // ---------------------------------------------------------
+      // 13. Join & Leave Room (Trystero v1+)
+      // ---------------------------------------------------------
+      async function handleJoinRoom(overrideCode) {
+        if (isJoining) return;
+        isJoining = true;
+        btnJoin.disabled = true;
+
+        try {
+          let code = (overrideCode || roomInput.value).trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+          if (!code) {
+            code = generateRoomCode();
+            roomInput.value = code;
+          }
+
+          setJoinStatus(`Joining room ${code}...`, 'warn');
+          const mod = await loadTrystero();
+          const { joinRoom } = mod;
+
+          currentRoomCode = code;
+          const shareUrl = buildShareUrl(currentRoomCode);
+          try {
+            window.history.replaceState(null, '', shareUrl);
+          } catch {}
+
+          room = joinRoom(
+            { appId: APP_ID, identity: 'none' },
+            currentRoomCode
+          );
+
+          selfUserId = room.selfId || mod.selfId || ('me-' + Math.random().toString(36).slice(2, 6));
+          peerIds.clear();
+          logDebug(`Joined room ${currentRoomCode} as ${selfUserId}`);
+
+          room.onUserJoin(({ userId }) => {
+            peerIds.add(userId);
+            logDebug(`Peer joined: ${userId}`);
+            renderLobbyPlayers();
+          });
+
+          room.onUserLeave(({ userId }) => {
+            peerIds.delete(userId);
+            logDebug(`Peer left: ${userId}`);
+            renderLobbyPlayers();
+            checkWinCondition();
+          });
+
+          room.onError((err) => {
+            logDebug(`Trystero Error: ${err?.code || 'ERR'} ${err?.message || String(err)}`);
+          });
+
+          // Per-player state: starts hidden in lobby
+          playerState = room.makeUserState('player', { colorIdx: -1, inGame: false });
+          playerState.set({ colorIdx: -1, inGame: false });
+          playerState.onChange(() => {
+            renderLobbyPlayers();
+            checkWinCondition();
+          }, { replay: true });
+
+          // Synchronized start-round action
+          startRoundAction = room.makeAction('start-round');
+          startRoundAction.onMessage((payload, userId) => {
+            logDebug(`Received start-round #${payload?.round} from ${userId}`);
+            beginCountdown(payload);
+          });
+
+          // Populate Lobby UI
+          lobbyRoomCode.textContent = currentRoomCode;
+          shareUrlInput.value = shareUrl;
+          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(shareUrl)}`;
+          qrImg.onerror = () => {
+            qrImg.alt = 'QR unavailable — use Copy Link';
+          };
+
+          renderLobbyPlayers();
+          setPhase('lobby');
+          requestWakeLock();
+        } catch (err) {
+          logDebug('Join failed: ' + (err?.message || String(err)));
+          setJoinStatus('Could not join room. Check Debug Log.', 'error');
+          showToast('Failed to join room');
+        } finally {
+          isJoining = false;
+          btnJoin.disabled = false;
+        }
+      }
+
+      async function handleLeaveRoom() {
+        clearRoundTimers();
+        try {
+          if (room) {
+            await room.leave();
+            logDebug(`Left room ${currentRoomCode}`);
+          }
+        } catch (err) {
+          logDebug('Leave error: ' + err.message);
+        } finally {
+          room = null;
+          playerState = null;
+          startRoundAction = null;
+          peerIds.clear();
+          releaseWakeLock();
+          setPhase('join');
+          setJoinStatus('Ready to join a room', 'ready');
         }
       }
 
       // ---------------------------------------------------------
-      // 9. Attach All Event Listeners Immediately
+      // 14. Attach All UI Event Listeners Immediately
       // ---------------------------------------------------------
-      const initialHashCode = readHashRoomCode();
-      if (initialHashCode) {
-        roomInput.value = initialHashCode;
-        logDebug(`Pre-filled room code from URL hash: ${initialHashCode}`);
-      }
-      updateJoinButtonLabel();
-
-      roomInput.addEventListener('input', updateJoinButtonLabel);
+      roomInput.addEventListener('input', updateJoinBtnText);
       roomInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') handleJoinRoom();
       });
 
       btnRandomize.addEventListener('click', () => {
         roomInput.value = generateRoomCode();
-        updateJoinButtonLabel();
+        updateJoinBtnText();
       });
 
       btnJoin.addEventListener('click', () => {
+        unlockAudio();
         handleJoinRoom();
       });
 
-      btnLeave.addEventListener('click', (e) => {
-        e.stopPropagation();
-        handleLeaveRoom();
-      });
-
-      btnEnableTilt.addEventListener('click', (e) => {
-        e.stopPropagation();
-        requestTiltPermission();
-      });
-
-      btnOpenQr.addEventListener('click', (e) => {
-        e.stopPropagation();
-        copyMsg.textContent = '';
-        qrModal.classList.remove('hidden');
-      });
-
-      btnCloseQr.addEventListener('click', () => {
-        qrModal.classList.add('hidden');
-      });
-
-      qrModal.addEventListener('click', (e) => {
-        if (e.target === qrModal) qrModal.classList.add('hidden');
-      });
+      btnLeaveLobby.addEventListener('click', handleLeaveRoom);
 
       btnCopyUrl.addEventListener('click', () => {
         shareUrlInput.select();
         shareUrlInput.setSelectionRange(0, 99999);
         try {
           document.execCommand('copy');
-          copyMsg.textContent = 'Link copied!';
+          showToast('Room link copied!');
         } catch {
-          copyMsg.textContent = 'Select and copy the link above.';
+          showToast('Select and copy the link');
         }
       });
 
-      btnNextRound.addEventListener('click', (e) => {
+      btnEnableSensors.addEventListener('click', () => {
+        enableTiltAndSound(false);
+      });
+
+      segButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          segButtons.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedCountdownSec = Number(btn.dataset.sec) || 5;
+        });
+      });
+
+      btnStartGame.addEventListener('click', triggerStartRound);
+      btnNextRound.addEventListener('click', triggerStartRound);
+      btnWinLobby.addEventListener('click', returnToLobby);
+
+      btnAbortLobby.addEventListener('click', (e) => {
         e.stopPropagation();
-        const roundId = Date.now();
-        scrambleLocalColor();
-        if (scrambleAction) {
-          try {
-            scrambleAction.send({ roundId });
-            logDebug(`Sent scramble (round ${roundId})`);
-          } catch (err) {
-            logDebug('scrambleAction.send error: ' + err.message);
-          }
-        }
+        returnToLobby();
       });
 
-      // Tap screen or press Spacebar to flip color
+      // Tap screen or Spacebar fallback during playing phase
       gameScreen.addEventListener('click', (e) => {
         if (e.target.closest('button')) return;
         cycleColor();
       });
 
       window.addEventListener('keydown', (e) => {
-        if (e.code === 'Space' && room && qrModal.classList.contains('hidden')) {
+        if (e.code === 'Space' && phase === 'playing') {
           e.preventDefault();
           cycleColor();
         }
       });
 
       // Debug drawer controls
-      debugToggleBtn.addEventListener('click', () => {
-        debugDrawer.classList.toggle('hidden');
-      });
+      debugToggleBtn.addEventListener('click', () => debugDrawer.classList.toggle('hidden'));
+      btnCloseDebug.addEventListener('click', () => debugDrawer.classList.add('hidden'));
+      btnClearDebug.addEventListener('click', () => { debugLogList.innerHTML = ''; });
 
-      btnCloseDebug.addEventListener('click', () => {
-        debugDrawer.classList.add('hidden');
-      });
-
-      btnClearDebug.addEventListener('click', () => {
-        debugLogList.innerHTML = '';
-      });
-
-      // Pre-warm Trystero in the background on load
-      loadTrystero().catch(() => {});
+      // ---------------------------------------------------------
+      // 15. Boot: Pre-warm Trystero & Auto-Join URL Room if Present
+      // ---------------------------------------------------------
+      const urlCode = readUrlRoomCode();
+      if (urlCode) {
+        roomInput.value = urlCode;
+        logDebug(`Detected room code in URL: ${urlCode}`);
+        updateJoinBtnText();
+        handleJoinRoom(urlCode);
+      } else {
+        updateJoinBtnText();
+        loadTrystero().catch(() => {});
+      }
     })();
   </script>
 </body>

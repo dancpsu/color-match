@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Color Match — Forehead Party Game</title>
+  <title>Color Match — Forehead Party Game (MQTT)</title>
+  <!-- QR Code Generator (with graceful fallback if offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -109,8 +111,8 @@
     .swatches {
       display: flex;
       justify-content: center;
-      gap: 10px;
-      margin-bottom: 22px;
+      gap: 12px;
+      margin-bottom: 20px;
     }
 
     .swatch {
@@ -127,7 +129,7 @@
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--muted);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .input-row {
@@ -136,25 +138,71 @@
       margin-bottom: 14px;
     }
 
-    #room-input {
-      flex: 1;
-      min-width: 0;
+    .text-input {
+      width: 100%;
       background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 14px 16px;
+      padding: 12px 14px;
       color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+    }
+
+    #room-input {
+      flex: 1;
+      min-width: 0;
+      padding: 13px 16px;
       font-size: 24px;
       font-weight: 900;
       letter-spacing: 0.22em;
       text-align: center;
       text-transform: uppercase;
-      outline: none;
     }
 
-    #room-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .broker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .seg-group {
+      display: flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
     }
 
     .btn {
@@ -280,16 +328,15 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 170px;
-      height: 170px;
+      width: 172px;
+      height: 172px;
       margin-bottom: 10px;
     }
 
-    #qr-container img, #qr-container canvas {
+    #qr-container svg {
       display: block;
-      width: 150px !important;
-      height: 150px !important;
-      border-radius: 4px;
+      width: 152px;
+      height: 152px;
     }
 
     .copy-row {
@@ -374,32 +421,6 @@
       margin: 12px 0 14px;
     }
 
-    .seg-group {
-      display: flex;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 3px;
-      gap: 4px;
-    }
-
-    .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 9px;
-      cursor: pointer;
-    }
-
-    .seg-btn.active {
-      background: var(--accent);
-      color: #fff;
-    }
-
     /* ================= COUNTDOWN SCREEN (NEUTRAL DARK) ================= */
     #countdown-screen {
       position: fixed;
@@ -470,6 +491,13 @@
       z-index: 20;
     }
 
+    .game-top-bar {
+      display: flex;
+      justify-content: center;
+      padding: 16px 14px 0;
+      pointer-events: none;
+    }
+
     .center-stage {
       flex: 1;
       display: flex;
@@ -482,10 +510,10 @@
     }
 
     #color-symbol {
-      width: clamp(96px, 28vw, 156px);
-      height: clamp(96px, 28vw, 156px);
+      width: clamp(100px, 28vw, 160px);
+      height: clamp(100px, 28vw, 160px);
       margin-bottom: 14px;
-      opacity: 0.3;
+      opacity: 0.34;
       filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.25));
     }
 
@@ -494,7 +522,7 @@
       font-weight: 900;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.94);
+      color: rgba(255, 255, 255, 0.95);
       text-shadow: 0 6px 28px rgba(0, 0, 0, 0.3);
       line-height: 1;
     }
@@ -628,7 +656,7 @@
       right: 0;
       bottom: 0;
       z-index: 65;
-      max-height: 46dvh;
+      max-height: 48dvh;
       background: rgba(9, 13, 26, 0.96);
       border-top: 1px solid var(--border);
       display: flex;
@@ -645,6 +673,20 @@
       font-size: 12px;
       font-weight: 700;
       color: #94a3b8;
+      gap: 8px;
+    }
+
+    .debug-telemetry {
+      padding: 6px 14px;
+      background: rgba(30, 41, 59, 0.7);
+      border-bottom: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: #93c5fd;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .debug-actions {
@@ -711,7 +753,7 @@
       <div style="text-align: center;">
         <div class="badge">
           <span id="sdk-dot" class="dot"></span>
-          <span id="sdk-badge-text">Serverless WebRTC • Trystero</span>
+          <span id="sdk-badge-text">Direct MQTT • WSS</span>
         </div>
         <h1>Color Match</h1>
         <p class="subtitle">
@@ -722,8 +764,7 @@
           <span class="swatch" style="background: #DC2626;"></span>
           <span class="swatch" style="background: #2563EB;"></span>
           <span class="swatch" style="background: #16A34A;"></span>
-          <span class="swatch" style="background: #CA8A04;"></span>
-          <span class="swatch" style="background: #9333EA;"></span>
+          <span class="swatch" style="background: #EAB308;"></span>
         </div>
       </div>
 
@@ -731,6 +772,7 @@
       <div class="input-row">
         <input
           id="room-input"
+          class="text-input"
           type="text"
           maxlength="8"
           autocomplete="off"
@@ -742,19 +784,39 @@
         </button>
       </div>
 
+      <div class="field-group">
+        <label for="nickname-input" class="field-label">Nickname (Optional)</label>
+        <input
+          id="nickname-input"
+          class="text-input"
+          type="text"
+          maxlength="14"
+          autocomplete="off"
+          placeholder="e.g. Alex"
+        />
+      </div>
+
+      <div class="broker-row">
+        <span class="field-label" style="margin: 0;">MQTT Broker</span>
+        <div class="seg-group" role="group" aria-label="MQTT Broker">
+          <button type="button" class="seg-btn broker-btn active" data-broker="emqx">EMQX</button>
+          <button type="button" class="seg-btn broker-btn" data-broker="hivemq">HiveMQ</button>
+        </div>
+      </div>
+
       <button id="btn-join" type="button" class="btn btn-primary">
         Create / Join Room
       </button>
 
       <div class="status-bar">
         <span id="status-dot" class="dot"></span>
-        <span id="join-status-text">Initializing...</span>
+        <span id="join-status-text">Loading MQTT client...</span>
       </div>
     </div>
   </main>
 
   <!-- ========================================================= -->
-  <!-- 2. LOBBY / WAITING ROOM (NEUTRAL DARK — NO COLOR SHOWN)   -->
+  <!-- 2. NEUTRAL WAITING ROOM LOBBY (NO COLOR SHOWN)            -->
   <!-- ========================================================= -->
   <section id="lobby-screen" class="screen-center hidden">
     <div class="card">
@@ -781,11 +843,11 @@
       <div class="players-box">
         <div class="players-header">
           <span id="lobby-player-count">1 player connected</span>
-          <span class="dot ready"></span>
+          <span id="lobby-conn-dot" class="dot ready"></span>
         </div>
         <div id="player-badges" class="player-badges"></div>
         <div id="solo-note" class="solo-note">
-          Need 2+ players to trigger a match win. You can still press Start to test solo.
+          Waiting for 2+ players to detect a win, or tap Start for solo tilt test.
         </div>
       </div>
 
@@ -799,9 +861,9 @@
       <div class="countdown-selector">
         <span class="field-label" style="margin: 0;">Forehead Countdown</span>
         <div class="seg-group" role="group" aria-label="Countdown duration">
-          <button type="button" class="seg-btn" data-sec="3">3s</button>
-          <button type="button" class="seg-btn active" data-sec="5">5s</button>
-          <button type="button" class="seg-btn" data-sec="8">8s</button>
+          <button type="button" class="seg-btn cd-btn" data-sec="3">3s</button>
+          <button type="button" class="seg-btn cd-btn active" data-sec="5">5s</button>
+          <button type="button" class="seg-btn cd-btn" data-sec="8">8s</button>
         </div>
       </div>
 
@@ -826,6 +888,10 @@
   <!-- 4. ACTIVE PLAYING SCREEN (COLORS REVEALED)                -->
   <!-- ========================================================= -->
   <section id="game-screen" class="hidden">
+    <div class="game-top-bar">
+      <div id="solo-mode-pill" class="pill hidden">Solo Test Mode</div>
+    </div>
+
     <div class="center-stage">
       <div id="color-symbol" aria-hidden="true"></div>
       <div id="color-label">RED</div>
@@ -854,7 +920,7 @@
   <div id="win-overlay" class="hidden">
     <div class="win-card">
       <div id="win-swatch" class="win-swatch"></div>
-      <h2 class="win-title">MATCH!</h2>
+      <h2 class="win-title">MATCHED!</h2>
       <p id="win-time" class="win-time">0.0s</p>
       <p id="win-sub" class="win-sub">Everyone synced on the same color!</p>
       <div class="win-actions">
@@ -875,11 +941,15 @@
 
   <aside id="debug-drawer" class="hidden">
     <div class="debug-header">
-      <span>Live Debug Log</span>
+      <span>Live MQTT &amp; Tilt Debug</span>
       <div class="debug-actions">
         <button id="btn-clear-debug" type="button" class="debug-btn">Clear</button>
         <button id="btn-close-debug" type="button" class="debug-btn">Close</button>
       </div>
+    </div>
+    <div class="debug-telemetry">
+      <span id="dbg-broker-status">MQTT: Idle</span>
+      <span id="dbg-tilt-readout">Tilt z: --</span>
     </div>
     <ul id="debug-log-list"></ul>
   </aside>
@@ -892,7 +962,7 @@
   <script>
     (() => {
       // ---------------------------------------------------------
-      // 1. Constants & Colors (5 High-Contrast + SVG Symbols)
+      // 1. Constants & 4-Color High-Contrast Palette
       // ---------------------------------------------------------
       const COLORS = [
         {
@@ -912,56 +982,49 @@
         },
         {
           name: 'Yellow',
-          hex: '#CA8A04',
-          svg: '<svg viewBox="0 0 100 100" fill="white"><polygon points="50,8 92,50 50,92 8,50"/></svg>'
-        },
-        {
-          name: 'Purple',
-          hex: '#9333EA',
+          hex: '#EAB308',
           svg: '<svg viewBox="0 0 100 100" fill="white"><polygon points="50,8 62,36 93,38 69,58 77,89 50,72 23,89 31,58 7,38 38,36"/></svg>'
         }
       ];
 
-      // Verified Trystero v0.27+ ESM CDN fallback chain
-      const TRYSTERO_SOURCES = [
-        { label: 'Nostr', url: 'https://esm.run/trystero' },
-        { label: 'MQTT', url: 'https://esm.run/@trystero-p2p/mqtt' },
-        { label: 'Torrent', url: 'https://esm.run/@trystero-p2p/torrent' }
+      const BROKERS = {
+        emqx: { label: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
+        hivemq: { label: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' }
+      };
+
+      const MQTT_CDN_URLS = [
+        'https://unpkg.com/mqtt/dist/mqtt.min.js',
+        'https://cdn.jsdelivr.net/npm/mqtt/dist/mqtt.min.js'
       ];
 
-      const APP_ID = 'dancpsu-forehead-color-match-v4';
+      const TOPIC_PREFIX = 'dancpsu-fcm-v1';
+      const HEARTBEAT_MS = 4000;
+      const STALE_PEER_MS = 18000;
+      const FLIP_COOLDOWN_MS = 450;
 
       // ---------------------------------------------------------
       // 2. Application State
       // ---------------------------------------------------------
-      let trysteroMod = null;
-      let trysteroLoadPromise = null;
-      let activeRelayLabel = '';
-
-      let room = null;
-      let myUserId = '';
-      let shortId = '';
-      let playerState = null;
-      let matchState = null;
-      let latestMatch = {
-        phase: 'lobby',
-        roundId: 0,
-        countdownSec: 5,
-        initialColors: {},
-        winnerColorIdx: -1,
-        winElapsedMs: 0
-      };
-
+      let mqttLibPromise = null;
+      let mqttClient = null;
+      let selectedBrokerKey = 'emqx';
       let currentRoomCode = '';
+      let clientId = 'p_' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
+      let playerName = '';
       let isJoining = false;
+
+      // Map<playerId, { id, name, colorIdx, roundId, phase, ts }>
+      const players = new Map();
 
       // Local UI phase: 'join' | 'lobby' | 'countdown' | 'playing' | 'win'
       let phase = 'join';
       let selectedCountdownSec = 5;
-      let localRoundId = 0;
+      let currentRoundId = 0;
       let myColorIdx = -1;
 
       // Timers
+      let heartbeatInterval = null;
+      let pruneInterval = null;
       let countdownInterval = null;
       let settleTimer = null;
       let roundStartMs = 0;
@@ -970,9 +1033,10 @@
       // Tilt & Audio
       let tiltPermissionGranted = false;
       let tiltUnlocked = false;
-      let tiltState = 'neutral'; // 'neutral' | 'tilted'
+      let motionTiltState = 'neutral'; // 'neutral' | 'tilted'
+      let orientTiltState = 'neutral';
+      let hasMotionData = false;
       let lastFlipTime = 0;
-      const FLIP_COOLDOWN_MS = 650;
 
       let audioCtx = null;
       let wakeLock = null;
@@ -992,10 +1056,13 @@
       const statusDot        = document.getElementById('status-dot');
       const joinStatusText   = document.getElementById('join-status-text');
       const roomInput        = document.getElementById('room-input');
+      const nicknameInput    = document.getElementById('nickname-input');
       const btnRandomize     = document.getElementById('btn-randomize');
+      const brokerButtons    = document.querySelectorAll('.broker-btn');
       const btnJoin          = document.getElementById('btn-join');
 
       const lobbyRoomCode    = document.getElementById('lobby-room-code');
+      const lobbyConnDot     = document.getElementById('lobby-conn-dot');
       const btnLeaveLobby    = document.getElementById('btn-leave-lobby');
       const qrContainer      = document.getElementById('qr-container');
       const shareUrlInput    = document.getElementById('share-url-input');
@@ -1006,11 +1073,12 @@
       const btnEnableSensors = document.getElementById('btn-enable-sensors');
       const sensorDot        = document.getElementById('sensor-dot');
       const sensorBtnText    = document.getElementById('sensor-btn-text');
-      const segButtons       = document.querySelectorAll('.seg-btn');
+      const cdButtons        = document.querySelectorAll('.cd-btn');
       const btnStartGame     = document.getElementById('btn-start-game');
 
       const countdownNumber  = document.getElementById('countdown-number');
 
+      const soloModePill     = document.getElementById('solo-mode-pill');
       const colorSymbol      = document.getElementById('color-symbol');
       const colorLabel       = document.getElementById('color-label');
       const gamePlayerCount  = document.getElementById('game-player-count');
@@ -1025,20 +1093,22 @@
 
       const debugToggleBtn   = document.getElementById('debug-toggle-btn');
       const debugDrawer      = document.getElementById('debug-drawer');
+      const dbgBrokerStatus  = document.getElementById('dbg-broker-status');
+      const dbgTiltReadout   = document.getElementById('dbg-tilt-readout');
       const btnClearDebug    = document.getElementById('btn-clear-debug');
       const btnCloseDebug    = document.getElementById('btn-close-debug');
       const debugLogList     = document.getElementById('debug-log-list');
       const toastEl          = document.getElementById('toast');
 
       // ---------------------------------------------------------
-      // 4. Logging & Toast Helpers
+      // 4. Logging & UI Feedback Helpers
       // ---------------------------------------------------------
       function logDebug(msg) {
         const ts = new Date().toTimeString().split(' ')[0];
         const li = document.createElement('li');
         li.textContent = `[${ts}] ${msg}`;
         debugLogList.appendChild(li);
-        if (debugLogList.children.length > 150) {
+        if (debugLogList.children.length > 160) {
           debugLogList.removeChild(debugLogList.firstChild);
         }
         debugLogList.scrollTop = debugLogList.scrollHeight;
@@ -1057,9 +1127,6 @@
         toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2400);
       }
 
-      // ---------------------------------------------------------
-      // 5. Phase Switching
-      // ---------------------------------------------------------
       function setPhase(nextPhase) {
         phase = nextPhase;
         joinScreen.classList.toggle('hidden', phase !== 'join');
@@ -1067,6 +1134,48 @@
         countdownScreen.classList.toggle('hidden', phase !== 'countdown');
         gameScreen.classList.toggle('hidden', phase !== 'playing' && phase !== 'win');
         winOverlay.classList.toggle('hidden', phase !== 'win');
+      }
+
+      // ---------------------------------------------------------
+      // 5. Dynamic MQTT.js Loader (unpkg -> jsdelivr fallback)
+      // ---------------------------------------------------------
+      function loadScript(url) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = url;
+          s.async = true;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error(`Failed to load ${url}`));
+          document.head.appendChild(s);
+        });
+      }
+
+      async function ensureMqttLib() {
+        if (window.mqtt) return window.mqtt;
+        if (!mqttLibPromise) {
+          mqttLibPromise = (async () => {
+            for (const url of MQTT_CDN_URLS) {
+              logDebug(`Loading MQTT.js from ${url}`);
+              try {
+                await loadScript(url);
+                if (window.mqtt && typeof window.mqtt.connect === 'function') {
+                  sdkDot.className = 'dot ready';
+                  sdkBadgeText.textContent = `Direct MQTT • ${BROKERS[selectedBrokerKey].label}`;
+                  setJoinStatus('Ready to join a room', 'ready');
+                  logDebug(`MQTT.js loaded successfully`);
+                  return window.mqtt;
+                }
+              } catch (err) {
+                logDebug(err.message);
+              }
+            }
+            mqttLibPromise = null;
+            sdkDot.className = 'dot error';
+            setJoinStatus('Failed to load MQTT.js (check connection)', 'error');
+            throw new Error('All MQTT.js CDNs failed');
+          })();
+        }
+        return mqttLibPromise;
       }
 
       // ---------------------------------------------------------
@@ -1116,7 +1225,7 @@
       }
 
       function playFlipClick() {
-        playTone(520, 0.06, 'triangle', 0.16);
+        playTone(540, 0.055, 'triangle', 0.17);
       }
 
       function playWinFanfare() {
@@ -1145,50 +1254,13 @@
       }
 
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && room) {
+        if (document.visibilityState === 'visible' && mqttClient) {
           requestWakeLock();
         }
       });
 
       // ---------------------------------------------------------
-      // 8. Dynamic Trystero v0.27+ Loader with 3-Tier Fallback
-      // ---------------------------------------------------------
-      async function loadTrystero() {
-        if (trysteroMod) return trysteroMod;
-        if (!trysteroLoadPromise) {
-          trysteroLoadPromise = (async () => {
-            let lastError = null;
-            for (const src of TRYSTERO_SOURCES) {
-              setJoinStatus(`Loading Trystero (${src.label})...`, 'warn');
-              logDebug(`Importing Trystero (${src.label}) from ${src.url}`);
-              try {
-                const mod = await import(src.url);
-                if (typeof mod.joinRoom !== 'function') {
-                  throw new Error('Loaded module missing joinRoom()');
-                }
-                trysteroMod = mod;
-                activeRelayLabel = src.label;
-                sdkDot.className = 'dot ready';
-                sdkBadgeText.textContent = `WebRTC • Trystero (${src.label})`;
-                setJoinStatus('Ready to join a room', 'ready');
-                logDebug(`SUCCESS: Loaded Trystero (${src.label}) from ${src.url}`);
-                return mod;
-              } catch (err) {
-                lastError = err;
-                logDebug(`FAILED (${src.label}): ${err?.message || String(err)}`);
-              }
-            }
-            trysteroLoadPromise = null;
-            sdkDot.className = 'dot error';
-            setJoinStatus('Failed to load Trystero CDN (see Debug Log)', 'error');
-            throw lastError || new Error('All Trystero CDN sources failed');
-          })();
-        }
-        return trysteroLoadPromise;
-      }
-
-      // ---------------------------------------------------------
-      // 9. URL, Room Code & QR Helpers
+      // 8. URL, Room Code & QR Code Helpers
       // ---------------------------------------------------------
       function generateRoomCode() {
         const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -1199,32 +1271,43 @@
         return out;
       }
 
-      function readUrlRoomCode() {
-        const hashMatch = window.location.hash.match(/room=([A-Za-z0-9]+)/i);
-        if (hashMatch) return hashMatch[1].toUpperCase();
-        const params = new URLSearchParams(window.location.search);
-        const qRoom = params.get('room');
-        if (qRoom) return qRoom.toUpperCase().replace(/[^A-Z0-9]/g, '');
-        return '';
+      function parseUrlHash() {
+        const raw = window.location.hash.replace(/^#/, '');
+        const params = new URLSearchParams(raw);
+        const room = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const broker = (params.get('broker') || '').toLowerCase();
+        return {
+          room,
+          broker: BROKERS[broker] ? broker : 'emqx'
+        };
       }
 
-      function buildShareUrl(code) {
+      function buildShareUrl(code, brokerKey) {
         const base = window.location.href.split('?')[0].split('#')[0];
-        return `${base}#room=${code}`;
+        const brokerPart = brokerKey !== 'emqx' ? `&broker=${brokerKey}` : '';
+        return `${base}#room=${code}${brokerPart}`;
       }
 
       function renderQrCode(url) {
         qrContainer.innerHTML = '';
-        const img = document.createElement('img');
-        img.alt = 'Room QR Code';
-        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
-        img.onerror = () => {
-          qrContainer.textContent = 'Use Copy Link';
-          qrContainer.style.color = '#0f172a';
-          qrContainer.style.fontSize = '12px';
-          qrContainer.style.fontWeight = '700';
-        };
-        qrContainer.appendChild(img);
+        try {
+          if (typeof window.qrcode === 'function') {
+            const qr = window.qrcode(0, 'M');
+            qr.addData(url);
+            qr.make();
+            qrContainer.innerHTML = qr.createSvgTag({ scalable: true, margin: 0 });
+            return;
+          }
+        } catch (err) {
+          logDebug('QR render error: ' + err.message);
+        }
+        // Graceful offline fallback
+        qrContainer.textContent = 'Copy link below to invite';
+        qrContainer.style.color = '#0f172a';
+        qrContainer.style.fontSize = '12px';
+        qrContainer.style.fontWeight = '700';
+        qrContainer.style.textAlign = 'center';
+        qrContainer.style.padding = '12px';
       }
 
       function updateJoinBtnText() {
@@ -1232,8 +1315,17 @@
         btnJoin.textContent = val ? `Join Room ${val}` : 'Create Random Room';
       }
 
+      function selectBroker(key) {
+        if (!BROKERS[key]) return;
+        selectedBrokerKey = key;
+        brokerButtons.forEach((b) => b.classList.toggle('active', b.dataset.broker === key));
+        if (window.mqtt) {
+          sdkBadgeText.textContent = `Direct MQTT • ${BROKERS[key].label}`;
+        }
+      }
+
       // ---------------------------------------------------------
-      // 10. Tilt Sensor & Permission
+      // 9. Tilt Sensor (DeviceMotion z-axis primary + Orientation fallback)
       // ---------------------------------------------------------
       function markSensorsEnabled() {
         tiltPermissionGranted = true;
@@ -1244,120 +1336,167 @@
 
       async function enableTiltAndSound(silent = false) {
         unlockAudio();
-        if (typeof DeviceOrientationEvent === 'undefined') {
-          if (!silent) showToast('Sound enabled (no tilt sensor on this device)');
-          markSensorsEnabled();
-          return;
+        requestWakeLock();
+
+        let granted = true;
+        try {
+          if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+            const res = await DeviceMotionEvent.requestPermission();
+            if (res !== 'granted') granted = false;
+            logDebug(`DeviceMotion permission: ${res}`);
+          }
+          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            const res = await DeviceOrientationEvent.requestPermission();
+            if (res !== 'granted') granted = false;
+            logDebug(`DeviceOrientation permission: ${res}`);
+          }
+        } catch (err) {
+          logDebug('Sensor permission error: ' + err.message);
+          granted = false;
         }
 
-        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-          try {
-            const res = await DeviceOrientationEvent.requestPermission();
-            if (res === 'granted') {
-              window.addEventListener('deviceorientation', handleOrientation);
-              markSensorsEnabled();
-              logDebug('iOS tilt permission granted');
-              if (!silent) showToast('Tilt & Sound enabled!');
-            } else {
-              logDebug('iOS tilt permission denied');
-              if (!silent) showToast('Tilt permission denied — tap screen to flip');
-            }
-          } catch (err) {
-            logDebug('Tilt permission error: ' + err.message);
-            if (!silent) showToast('Tilt requires HTTPS on mobile');
+        window.removeEventListener('devicemotion', handleMotion);
+        window.removeEventListener('deviceorientation', handleOrientation);
+        window.addEventListener('devicemotion', handleMotion);
+        window.addEventListener('deviceorientation', handleOrientation);
+
+        markSensorsEnabled();
+        if (!silent) {
+          showToast(granted ? 'Tilt & Sound enabled!' : 'Sound enabled (tap screen to flip)');
+        }
+      }
+
+      function handleMotion(event) {
+        const acc = event.accelerationIncludingGravity;
+        if (!acc || acc.z === null || acc.z === undefined) return;
+
+        hasMotionData = true;
+        const absZ = Math.abs(acc.z);
+        dbgTiltReadout.textContent = `Tilt z: ${acc.z.toFixed(1)} (${motionTiltState})`;
+
+        if (phase !== 'playing' || !tiltUnlocked) return;
+
+        const now = Date.now();
+        if (motionTiltState === 'neutral' && absZ > 6.8) {
+          motionTiltState = 'tilted';
+        } else if (motionTiltState === 'tilted' && absZ < 3.5) {
+          motionTiltState = 'neutral';
+          if (now - lastFlipTime > FLIP_COOLDOWN_MS) {
+            lastFlipTime = now;
+            cycleColor();
           }
-        } else {
-          window.addEventListener('deviceorientation', handleOrientation);
-          markSensorsEnabled();
-          logDebug('Listening for deviceorientation');
-          if (!silent) showToast('Tilt & Sound enabled!');
         }
       }
 
       function handleOrientation(event) {
+        if (hasMotionData) return; // Primary DeviceMotion is active
+        if (event.beta === null || event.beta === undefined) return;
+
+        const beta = event.beta;
+        dbgTiltReadout.textContent = `Beta: ${beta.toFixed(0)}° (${orientTiltState})`;
+
         if (phase !== 'playing' || !tiltUnlocked) return;
-        if (event.beta === null && event.gamma === null) return;
 
-        const isLandscape = window.innerWidth > window.innerHeight;
         const now = Date.now();
-
-        if (!isLandscape) {
-          // Upright on forehead: beta ~90deg. Tilting down/up >35deg crosses <55 or >125
-          const beta = event.beta;
-          if (beta === null) return;
-          if (tiltState === 'neutral' && (beta < 50 || beta > 130)) {
-            tiltState = 'tilted';
-          } else if (tiltState === 'tilted' && beta >= 68 && beta <= 112) {
-            tiltState = 'neutral';
-            if (now - lastFlipTime > FLIP_COOLDOWN_MS) {
-              lastFlipTime = now;
-              cycleColor();
-            }
-          }
-        } else {
-          // Landscape on forehead: |gamma| ~90deg. Tilting >35deg drops |gamma| < 50
-          const absGamma = Math.abs(event.gamma || 0);
-          if (tiltState === 'neutral' && absGamma < 50) {
-            tiltState = 'tilted';
-          } else if (tiltState === 'tilted' && absGamma > 68) {
-            tiltState = 'neutral';
-            if (now - lastFlipTime > FLIP_COOLDOWN_MS) {
-              lastFlipTime = now;
-              cycleColor();
-            }
+        if (orientTiltState === 'neutral' && (beta < 50 || beta > 130)) {
+          orientTiltState = 'tilted';
+        } else if (orientTiltState === 'tilted' && beta >= 68 && beta <= 112) {
+          orientTiltState = 'neutral';
+          if (now - lastFlipTime > FLIP_COOLDOWN_MS) {
+            lastFlipTime = now;
+            cycleColor();
           }
         }
       }
 
       // ---------------------------------------------------------
-      // 11. Lobby Player Rendering (from playerState.getAll())
+      // 10. MQTT Topics, Presence & Heartbeat
       // ---------------------------------------------------------
-      function renderLobbyPlayers() {
-        const all = playerState ? playerState.getAll() : {};
-        const ids = Object.keys(all);
-        if (myUserId && !ids.includes(myUserId)) {
-          ids.unshift(myUserId);
-        }
+      function playerTopic(id) {
+        return `${TOPIC_PREFIX}/${currentRoomCode}/p/${id}`;
+      }
 
-        const count = Math.max(1, ids.length);
+      function eventTopic() {
+        return `${TOPIC_PREFIX}/${currentRoomCode}/event`;
+      }
+
+      function publishMyState() {
+        if (!mqttClient || !mqttClient.connected || !currentRoomCode) return;
+        const payload = {
+          id: clientId,
+          name: playerName,
+          colorIdx: myColorIdx,
+          roundId: currentRoundId,
+          phase,
+          ts: Date.now()
+        };
+        players.set(clientId, payload);
+        mqttClient.publish(playerTopic(clientId), JSON.stringify(payload), { retain: true, qos: 0 });
+      }
+
+      function publishEvent(evt) {
+        if (!mqttClient || !mqttClient.connected || !currentRoomCode) return;
+        mqttClient.publish(eventTopic(), JSON.stringify({ ...evt, senderId: clientId }), { retain: false, qos: 0 });
+      }
+
+      function clearOwnRetainedState() {
+        if (!mqttClient || !currentRoomCode) return;
+        try {
+          mqttClient.publish(playerTopic(clientId), '', { retain: true, qos: 0 });
+        } catch {}
+      }
+
+      function pruneStalePeers() {
+        const now = Date.now();
+        let removed = false;
+        for (const [id, p] of players.entries()) {
+          if (id !== clientId && now - (p.ts || 0) > STALE_PEER_MS) {
+            players.delete(id);
+            removed = true;
+            logDebug(`Pruned stale peer: ${p.name || id}`);
+          }
+        }
+        if (removed) {
+          renderLobbyPlayers();
+          checkWin();
+        }
+      }
+
+      function renderLobbyPlayers() {
+        const list = Array.from(players.values());
+        const count = Math.max(1, list.length);
         lobbyPlayerCount.textContent = count === 1 ? '1 player connected' : `${count} players connected`;
         gamePlayerCount.textContent = String(count);
-        soloNote.textContent = 'Waiting for 2+ players to detect a win, or tap Start for solo tilt test.';
         soloNote.classList.toggle('hidden', count >= 2);
+        soloModePill.classList.toggle('hidden', count >= 2);
 
         playerBadges.innerHTML = '';
-        ids.forEach((id, idx) => {
-          const isYou = id === myUserId;
-          const label = all[id]?.name || id.slice(0, 4);
+        list.forEach((p) => {
+          const isYou = p.id === clientId;
           const chip = document.createElement('span');
           chip.className = 'player-chip' + (isYou ? ' you' : '');
-          chip.textContent = isYou ? `You (${label})` : `Player ${idx + 1} (${label})`;
+          chip.textContent = isYou ? `${p.name} (You)` : p.name;
           playerBadges.appendChild(chip);
         });
       }
 
       // ---------------------------------------------------------
-      // 12. Round Flow: Start -> Countdown -> Playing -> Win
+      // 11. Round Flow: Start -> Countdown -> Playing -> Win
       // ---------------------------------------------------------
-      function buildNonMatchingAssignments(userIds) {
-        const initialColors = {};
-        if (userIds.length === 0) return initialColors;
-
-        userIds.forEach((id) => {
-          initialColors[id] = Math.floor(Math.random() * COLORS.length);
+      function buildNonMatchingAssignments(ids) {
+        const assignments = {};
+        ids.forEach((id) => {
+          assignments[id] = Math.floor(Math.random() * COLORS.length);
         });
-
-        // Guarantee NOT all players start on the same color if 2+ players
-        if (userIds.length >= 2) {
-          const first = initialColors[userIds[0]];
-          const allSame = userIds.every((id) => initialColors[id] === first);
-          if (allSame) {
-            const lastId = userIds[userIds.length - 1];
+        if (ids.length >= 2) {
+          const first = assignments[ids[0]];
+          if (ids.every((id) => assignments[id] === first)) {
+            const lastId = ids[ids.length - 1];
             const offset = 1 + Math.floor(Math.random() * (COLORS.length - 1));
-            initialColors[lastId] = (first + offset) % COLORS.length;
+            assignments[lastId] = (first + offset) % COLORS.length;
           }
         }
-        return initialColors;
+        return assignments;
       }
 
       function clearRoundTimers() {
@@ -1370,67 +1509,52 @@
       }
 
       function triggerStartRound() {
-        if (!room || !matchState || !playerState) return;
+        if (!mqttClient || !mqttClient.connected) {
+          showToast('Not connected to broker yet');
+          return;
+        }
         unlockAudio();
         if (!tiltPermissionGranted) {
           enableTiltAndSound(true);
         }
 
-        const all = playerState.getAll();
-        const userIds = Array.from(new Set([myUserId, ...Object.keys(all)].filter(Boolean)));
-        const initialColors = buildNonMatchingAssignments(userIds);
-        const nextRoundId = Math.max(localRoundId, latestMatch.roundId || 0) + 1;
+        const ids = Array.from(players.keys());
+        if (!ids.includes(clientId)) ids.push(clientId);
 
-        const nextMatch = {
-          phase: 'countdown',
+        const nextRoundId = currentRoundId + 1;
+        const assignments = buildNonMatchingAssignments(ids);
+
+        const startEvt = {
+          type: 'start',
           roundId: nextRoundId,
           countdownSec: selectedCountdownSec,
-          initialColors,
-          winnerColorIdx: -1,
-          winElapsedMs: 0
+          assignments
         };
 
-        logDebug(`Starting round #${nextRoundId} (${selectedCountdownSec}s) for ${userIds.length} player(s)`);
-        matchState.set(nextMatch);
+        logDebug(`Broadcasting START r${nextRoundId} (${selectedCountdownSec}s) for ${ids.length} player(s)`);
+        publishEvent(startEvt);
+        beginCountdown(startEvt);
       }
 
-      function handleMatchStateChange(next) {
-        if (!next) return;
-        latestMatch = next;
-        logDebug(`matchState -> phase:${next.phase}, round:${next.roundId}`);
-
-        if (next.phase === 'countdown' && next.roundId !== localRoundId) {
-          beginCountdown(next);
-        } else if (next.phase === 'won' && next.roundId === localRoundId) {
-          showWinCelebration(next.winnerColorIdx, next.winElapsedMs);
-        } else if (next.phase === 'lobby' && phase !== 'lobby' && phase !== 'join') {
-          returnToLobbyLocal();
-        }
-      }
-
-      function beginCountdown(match) {
+      function beginCountdown(evt) {
+        if (evt.roundId === currentRoundId && (phase === 'countdown' || phase === 'playing')) return;
         clearRoundTimers();
-        localRoundId = match.roundId;
-        const totalSec = match.countdownSec || 5;
-        selectedCountdownSec = totalSec;
 
-        // Assign our starting color and immediately publish to playerState
-        const assigned = match.initialColors && typeof match.initialColors[myUserId] === 'number'
-          ? match.initialColors[myUserId]
+        currentRoundId = evt.roundId;
+        selectedCountdownSec = evt.countdownSec || 5;
+
+        const assigned = evt.assignments && typeof evt.assignments[clientId] === 'number'
+          ? evt.assignments[clientId]
           : Math.floor(Math.random() * COLORS.length);
         myColorIdx = assigned;
 
-        playerState.set({
-          colorIdx: myColorIdx,
-          roundId: localRoundId,
-          name: shortId
-        });
-
         tiltUnlocked = false;
-        tiltState = 'neutral';
+        motionTiltState = 'neutral';
+        orientTiltState = 'neutral';
         setPhase('countdown');
+        publishMyState();
 
-        let remaining = totalSec;
+        let remaining = selectedCountdownSec;
         const renderTick = () => {
           countdownNumber.textContent = String(remaining);
           countdownNumber.style.animation = 'none';
@@ -1467,8 +1591,8 @@
         renderColorScreen(myColorIdx);
         setPhase('playing');
         renderLobbyPlayers();
+        publishMyState();
 
-        // Start elapsed timer
         roundStartMs = Date.now();
         gameTimerEl.textContent = '0.0s';
         elapsedTimerInterval = setInterval(() => {
@@ -1476,76 +1600,63 @@
           gameTimerEl.textContent = `${sec.toFixed(1)}s`;
         }, 100);
 
-        // 600ms settle grace period before unlocking tilt-to-flip
+        // 600ms settle grace period before unlocking tilt
         tiltUnlocked = false;
-        tiltState = 'neutral';
+        motionTiltState = 'neutral';
+        orientTiltState = 'neutral';
         settleTimer = setTimeout(() => {
           tiltUnlocked = true;
           logDebug('Tilt-to-flip unlocked');
         }, 600);
 
-        // Check win right upon entering playing
         checkWin();
       }
 
       function cycleColor() {
-        if (phase !== 'playing' || !playerState) return;
+        if (phase !== 'playing') return;
         myColorIdx = (myColorIdx + 1) % COLORS.length;
         renderColorScreen(myColorIdx);
         playFlipClick();
         if (navigator.vibrate) navigator.vibrate(35);
 
-        playerState.set({
-          colorIdx: myColorIdx,
-          roundId: localRoundId,
-          name: shortId
-        });
+        publishMyState();
+        checkWin();
       }
 
       // ---------------------------------------------------------
-      // 13. Bulletproof Win Detection
+      // 12. Win Detection & Celebration
       // ---------------------------------------------------------
       function checkWin() {
-        if (phase !== 'playing' || !playerState || !matchState) return;
+        if (phase !== 'playing') return;
 
-        const all = playerState.getAll();
-        const ids = Object.keys(all);
-        gamePlayerCount.textContent = String(Math.max(1, ids.length));
+        const list = Array.from(players.values());
+        gamePlayerCount.textContent = String(Math.max(1, list.length));
+        soloModePill.classList.toggle('hidden', list.length >= 2);
 
-        // Compact sync snapshot for Debug Log
-        const snapshot = ids.map((id) => {
-          const label = id === myUserId ? 'me' : (all[id]?.name || id.slice(0, 4));
-          const cIdx = all[id]?.colorIdx;
-          const cName = (typeof cIdx === 'number' && COLORS[cIdx]) ? COLORS[cIdx].name : '?';
+        const snapshot = list.map((p) => {
+          const label = p.id === clientId ? 'me' : p.name;
+          const cName = (typeof p.colorIdx === 'number' && COLORS[p.colorIdx]) ? COLORS[p.colorIdx].name : '?';
           return `${label}:${cName}`;
         }).join(', ');
-        logDebug(`Sync (round ${localRoundId}): [${snapshot}]`);
+        logDebug(`Sync (r${currentRoundId}): [${snapshot}]`);
 
-        if (ids.length < 2) return;
+        // Solo test mode never auto-wins
+        if (list.length < 2) return;
 
-        // Verify every player is on the current round with a valid color
-        const allReady = ids.every((id) => {
-          const st = all[id];
-          return st && st.roundId === localRoundId && typeof st.colorIdx === 'number' && st.colorIdx >= 0;
-        });
-        if (!allReady) return;
+        const allOnRound = list.every((p) => p.roundId === currentRoundId && typeof p.colorIdx === 'number' && p.colorIdx >= 0);
+        if (!allOnRound) return;
 
-        const firstColor = all[ids[0]].colorIdx;
-        const allMatched = ids.every((id) => all[id].colorIdx === firstColor);
-
-        if (allMatched) {
+        const firstColor = list[0].colorIdx;
+        if (list.every((p) => p.colorIdx === firstColor)) {
           const elapsedMs = Math.max(0, Date.now() - roundStartMs);
-          logDebug(`WIN DETECTED! Round ${localRoundId} matched on ${COLORS[firstColor]?.name} in ${(elapsedMs / 1000).toFixed(1)}s`);
-
-          // Immediately celebrate locally AND broadcast win via matchState
-          showWinCelebration(firstColor, elapsedMs);
-          matchState.set({
-            ...latestMatch,
-            phase: 'won',
-            roundId: localRoundId,
-            winnerColorIdx: firstColor,
-            winElapsedMs: elapsedMs
+          logDebug(`WIN DETECTED! r${currentRoundId} matched on ${COLORS[firstColor].name} in ${(elapsedMs / 1000).toFixed(1)}s`);
+          publishEvent({
+            type: 'win',
+            roundId: currentRoundId,
+            colorIdx: firstColor,
+            elapsedMs
           });
+          showWinCelebration(firstColor, elapsedMs);
         }
       }
 
@@ -1557,17 +1668,17 @@
         const finalMs = typeof elapsedMs === 'number' && elapsedMs > 0
           ? elapsedMs
           : Math.max(0, Date.now() - roundStartMs);
-        const elapsedSec = (finalMs / 1000).toFixed(1);
         const c = COLORS[matchedColorIdx] || COLORS[0];
-        const count = playerState ? Object.keys(playerState.getAll()).length : 1;
+        const count = Math.max(1, players.size);
 
         winSwatch.style.backgroundColor = c.hex;
         winSwatch.innerHTML = c.svg;
-        winTimeEl.textContent = `${elapsedSec}s`;
+        winTimeEl.textContent = `${(finalMs / 1000).toFixed(1)}s`;
         winSubEl.textContent = `All ${count} players matched on ${c.name}!`;
         btnNextRound.textContent = `Next Round (${selectedCountdownSec}s Countdown)`;
 
         setPhase('win');
+        publishMyState();
         playWinFanfare();
         if (navigator.vibrate) navigator.vibrate([160, 80, 240]);
       }
@@ -1576,22 +1687,18 @@
         clearRoundTimers();
         tiltUnlocked = false;
         setPhase('lobby');
+        publishMyState();
         renderLobbyPlayers();
         logDebug('Returned to Lobby');
       }
 
       function returnToLobbyBroadcast() {
+        publishEvent({ type: 'lobby' });
         returnToLobbyLocal();
-        if (matchState) {
-          matchState.set({
-            ...latestMatch,
-            phase: 'lobby'
-          });
-        }
       }
 
       // ---------------------------------------------------------
-      // 14. Join & Leave Room (Trystero v0.27+ API)
+      // 13. Connect & Disconnect MQTT Room
       // ---------------------------------------------------------
       async function handleJoinRoom(overrideCode) {
         if (isJoining) return;
@@ -1605,89 +1712,155 @@
             roomInput.value = code;
           }
 
-          setJoinStatus(`Joining room ${code}...`, 'warn');
-          const mod = await loadTrystero();
-          const { joinRoom } = mod;
-
+          playerName = nicknameInput.value.trim() || `Player-${clientId.slice(-4).toUpperCase()}`;
           currentRoomCode = code;
-          const shareUrl = buildShareUrl(currentRoomCode);
+
+          const broker = BROKERS[selectedBrokerKey];
+          setJoinStatus(`Connecting to ${broker.label}...`, 'warn');
+          dbgBrokerStatus.textContent = `MQTT: Connecting (${broker.label})`;
+
+          const mqtt = await ensureMqttLib();
+
+          const shareUrl = buildShareUrl(currentRoomCode, selectedBrokerKey);
           try {
             window.history.replaceState(null, '', shareUrl);
           } catch {}
 
-          // identity: 'none' ensures distinct ephemeral userId per tab/device
-          room = joinRoom({ appId: APP_ID, identity: 'none' }, currentRoomCode);
-          const selfInfo = await room.getSelf();
-          myUserId = selfInfo.userId;
-          shortId = myUserId.slice(0, 4);
+          // Clean up any existing client
+          if (mqttClient) {
+            try { mqttClient.end(true); } catch {}
+            mqttClient = null;
+          }
 
-          logDebug(`Joined room ${currentRoomCode} via ${activeRelayLabel} | myUserId: ${myUserId}`);
-
-          // Per-user state for each player's color & round
-          playerState = room.makeUserState('player', {
-            colorIdx: -1,
-            roundId: 0,
-            name: ''
-          });
-
-          // Shared room state for game lifecycle
-          matchState = room.makeState('match', {
-            phase: 'lobby',
-            roundId: 0,
-            countdownSec: 5,
-            initialColors: {},
-            winnerColorIdx: -1,
-            winElapsedMs: 0
-          });
-
-          // Publish our presence immediately
-          playerState.set({
-            colorIdx: -1,
-            roundId: 0,
-            name: shortId
-          });
-
-          // Subscribe to state changes
-          playerState.onChange(() => {
-            renderLobbyPlayers();
-            checkWin();
-          });
-
-          matchState.onChange((next) => {
-            handleMatchStateChange(next);
-          });
-
-          // Room lifecycle listeners
-          room.onUserJoin(({ userId }) => {
-            logDebug(`User joined: ${userId.slice(0, 6)}`);
-            renderLobbyPlayers();
-          });
-
-          room.onUserLeave(({ userId }) => {
-            logDebug(`User left: ${userId.slice(0, 6)}`);
-            renderLobbyPlayers();
-            checkWin();
-          });
-
-          room.onError((err) => {
-            logDebug('Room error: ' + (err?.message || String(err)));
-          });
-
-          // Populate Lobby UI
-          lobbyRoomCode.textContent = currentRoomCode;
-          shareUrlInput.value = shareUrl;
-          renderQrCode(shareUrl);
-
-          localRoundId = 0;
+          players.clear();
+          currentRoundId = 0;
           myColorIdx = -1;
-          renderLobbyPlayers();
-          setPhase('lobby');
-          requestWakeLock();
+
+          const willTopic = playerTopic(clientId);
+          logDebug(`Connecting to ${broker.url} | Room: ${currentRoomCode} | ID: ${clientId}`);
+
+          mqttClient = mqtt.connect(broker.url, {
+            clientId: `fcm_${clientId}`,
+            clean: true,
+            keepalive: 20,
+            reconnectPeriod: 2500,
+            connectTimeout: 10000,
+            will: {
+              topic: willTopic,
+              payload: '',
+              qos: 0,
+              retain: true
+            }
+          });
+
+          mqttClient.on('connect', () => {
+            logDebug(`Connected to ${broker.label} (${broker.url})`);
+            dbgBrokerStatus.textContent = `MQTT: Connected (${broker.label})`;
+            lobbyConnDot.className = 'dot ready';
+
+            const subPlayerWildcard = `${TOPIC_PREFIX}/${currentRoomCode}/p/+`;
+            const subEvent = eventTopic();
+            mqttClient.subscribe([subPlayerWildcard, subEvent], (err) => {
+              if (err) {
+                logDebug('Subscribe error: ' + err.message);
+                return;
+              }
+              logDebug(`Subscribed to room ${currentRoomCode}`);
+              publishMyState();
+            });
+
+            if (phase === 'join') {
+              lobbyRoomCode.textContent = currentRoomCode;
+              shareUrlInput.value = shareUrl;
+              renderQrCode(shareUrl);
+              renderLobbyPlayers();
+              setPhase('lobby');
+              requestWakeLock();
+            }
+
+            clearInterval(heartbeatInterval);
+            heartbeatInterval = setInterval(publishMyState, HEARTBEAT_MS);
+
+            clearInterval(pruneInterval);
+            pruneInterval = setInterval(pruneStalePeers, 3000);
+
+            isJoining = false;
+            btnJoin.disabled = false;
+          });
+
+          mqttClient.on('message', (topic, messageBuf) => {
+            const raw = messageBuf.toString();
+            const prefixPlayer = `${TOPIC_PREFIX}/${currentRoomCode}/p/`;
+
+            if (topic.startsWith(prefixPlayer)) {
+              const peerId = topic.slice(prefixPlayer.length);
+              if (!raw) {
+                if (players.has(peerId)) {
+                  const leftName = players.get(peerId)?.name || peerId;
+                  players.delete(peerId);
+                  logDebug(`Peer left: ${leftName}`);
+                  renderLobbyPlayers();
+                  checkWin();
+                }
+                return;
+              }
+
+              try {
+                const data = JSON.parse(raw);
+                if (!data || !data.id) return;
+                // Ignore stale retained messages from old sessions
+                if (data.id !== clientId && Date.now() - (data.ts || 0) > STALE_PEER_MS) {
+                  return;
+                }
+                const isNew = !players.has(data.id);
+                players.set(data.id, data);
+                if (isNew && data.id !== clientId) {
+                  logDebug(`Peer joined: ${data.name}`);
+                }
+                renderLobbyPlayers();
+                checkWin();
+              } catch (err) {
+                logDebug('Bad player JSON: ' + err.message);
+              }
+            } else if (topic === eventTopic()) {
+              try {
+                const evt = JSON.parse(raw);
+                if (!evt || !evt.type) return;
+                if (evt.type === 'start') {
+                  logDebug(`Received START r${evt.roundId} from ${evt.senderId?.slice(-4)}`);
+                  beginCountdown(evt);
+                } else if (evt.type === 'win' && evt.roundId === currentRoundId) {
+                  logDebug(`Received WIN r${evt.roundId} from ${evt.senderId?.slice(-4)}`);
+                  showWinCelebration(evt.colorIdx, evt.elapsedMs);
+                } else if (evt.type === 'lobby' && phase !== 'lobby' && phase !== 'join') {
+                  logDebug(`Received LOBBY from ${evt.senderId?.slice(-4)}`);
+                  returnToLobbyLocal();
+                }
+              } catch (err) {
+                logDebug('Bad event JSON: ' + err.message);
+              }
+            }
+          });
+
+          mqttClient.on('reconnect', () => {
+            dbgBrokerStatus.textContent = `MQTT: Reconnecting...`;
+            lobbyConnDot.className = 'dot';
+            logDebug('MQTT reconnecting...');
+          });
+
+          mqttClient.on('error', (err) => {
+            logDebug('MQTT error: ' + (err?.message || String(err)));
+            dbgBrokerStatus.textContent = `MQTT: Error`;
+            lobbyConnDot.className = 'dot error';
+            if (phase === 'join') {
+              setJoinStatus('Broker connection error — try HiveMQ', 'error');
+              isJoining = false;
+              btnJoin.disabled = false;
+            }
+          });
         } catch (err) {
           logDebug('Join failed: ' + (err?.message || String(err)));
-          setJoinStatus('Could not join room. Check Debug Log.', 'error');
-          showToast('Failed to join room');
-        } finally {
+          setJoinStatus('Could not connect. Check Debug Log.', 'error');
           isJoining = false;
           btnJoin.disabled = false;
         }
@@ -1695,29 +1868,32 @@
 
       function handleLeaveRoom() {
         clearRoundTimers();
-        try {
-          if (room) {
-            room.leave();
-            logDebug(`Left room ${currentRoomCode}`);
-          }
-        } catch (err) {
-          logDebug('Leave error: ' + err.message);
-        } finally {
-          room = null;
-          playerState = null;
-          matchState = null;
-          myUserId = '';
-          shortId = '';
-          localRoundId = 0;
-          myColorIdx = -1;
-          releaseWakeLock();
-          setPhase('join');
-          setJoinStatus('Ready to join a room', 'ready');
+        clearInterval(heartbeatInterval);
+        clearInterval(pruneInterval);
+        clearOwnRetainedState();
+
+        if (mqttClient) {
+          try { mqttClient.end(); } catch {}
+          mqttClient = null;
         }
+
+        players.clear();
+        currentRoomCode = '';
+        currentRoundId = 0;
+        myColorIdx = -1;
+        releaseWakeLock();
+        dbgBrokerStatus.textContent = 'MQTT: Idle';
+        setPhase('join');
+        setJoinStatus('Ready to join a room', 'ready');
+        logDebug('Left room');
       }
 
+      window.addEventListener('beforeunload', () => {
+        clearOwnRetainedState();
+      });
+
       // ---------------------------------------------------------
-      // 15. Attach All UI Event Listeners Immediately
+      // 14. Attach All UI Event Listeners
       // ---------------------------------------------------------
       roomInput.addEventListener('input', updateJoinBtnText);
       roomInput.addEventListener('keydown', (e) => {
@@ -1727,6 +1903,10 @@
       btnRandomize.addEventListener('click', () => {
         roomInput.value = generateRoomCode();
         updateJoinBtnText();
+      });
+
+      brokerButtons.forEach((btn) => {
+        btn.addEventListener('click', () => selectBroker(btn.dataset.broker));
       });
 
       btnJoin.addEventListener('click', () => {
@@ -1751,9 +1931,9 @@
         enableTiltAndSound(false);
       });
 
-      segButtons.forEach((btn) => {
+      cdButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
-          segButtons.forEach((b) => b.classList.remove('active'));
+          cdButtons.forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
           selectedCountdownSec = Number(btn.dataset.sec) || 5;
         });
@@ -1787,18 +1967,16 @@
       btnClearDebug.addEventListener('click', () => { debugLogList.innerHTML = ''; });
 
       // ---------------------------------------------------------
-      // 16. Boot: Pre-warm Trystero & Auto-Join URL Room if Present
+      // 15. Boot: Pre-load MQTT.js & Auto-Fill URL Hash
       // ---------------------------------------------------------
-      const urlCode = readUrlRoomCode();
-      if (urlCode) {
-        roomInput.value = urlCode;
-        logDebug(`Detected room code in URL: ${urlCode}`);
-        updateJoinBtnText();
-        handleJoinRoom(urlCode);
-      } else {
-        updateJoinBtnText();
-        loadTrystero().catch(() => {});
+      const parsed = parseUrlHash();
+      selectBroker(parsed.broker);
+      if (parsed.room) {
+        roomInput.value = parsed.room;
+        logDebug(`Detected room ${parsed.room} (${parsed.broker}) in URL`);
       }
+      updateJoinBtnText();
+      ensureMqttLib().catch(() => {});
     })();
   </script>
 </body>

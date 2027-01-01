@@ -4,8 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Color Match — Forehead Party Game</title>
-  <!-- QRCode.js for crisp local QR rendering -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
   <style>
     :root {
       --bg: #0f172a;
@@ -924,39 +922,50 @@
         }
       ];
 
-      const TRYSTERO_NOSTR_URL = 'https://esm.sh/trystero/nostr';
-      const TRYSTERO_TORRENT_URL = 'https://esm.sh/trystero/torrent';
-      const APP_ID = 'forehead-color-match-v3';
+      // Verified Trystero v0.27+ ESM CDN fallback chain
+      const TRYSTERO_SOURCES = [
+        { label: 'Nostr', url: 'https://esm.run/trystero' },
+        { label: 'MQTT', url: 'https://esm.run/@trystero-p2p/mqtt' },
+        { label: 'Torrent', url: 'https://esm.run/@trystero-p2p/torrent' }
+      ];
+
+      const APP_ID = 'dancpsu-forehead-color-match-v4';
 
       // ---------------------------------------------------------
       // 2. Application State
       // ---------------------------------------------------------
       let trysteroMod = null;
       let trysteroLoadPromise = null;
-      let relayLabel = 'nostr';
+      let activeRelayLabel = '';
 
       let room = null;
-      let selfId = '';
-      let sendStart = null;
-      let sendColor = null;
-      let sendWin = null;
+      let myUserId = '';
+      let shortId = '';
+      let playerState = null;
+      let matchState = null;
+      let latestMatch = {
+        phase: 'lobby',
+        roundId: 0,
+        countdownSec: 5,
+        initialColors: {},
+        winnerColorIdx: -1,
+        winElapsedMs: 0
+      };
+
       let currentRoomCode = '';
       let isJoining = false;
 
-      // Authoritative local map of peerId -> colorIdx (ALWAYS includes selfId during a round)
-      const playerColors = new Map();
-
-      // Phases: 'join' | 'lobby' | 'countdown' | 'playing' | 'win'
+      // Local UI phase: 'join' | 'lobby' | 'countdown' | 'playing' | 'win'
       let phase = 'join';
       let selectedCountdownSec = 5;
-      let myColor = 0;
+      let localRoundId = 0;
+      let myColorIdx = -1;
 
       // Timers
       let countdownInterval = null;
       let settleTimer = null;
-      let roundStartTime = 0;
+      let roundStartMs = 0;
       let elapsedTimerInterval = null;
-      let heartbeatInterval = null;
 
       // Tilt & Audio
       let tiltPermissionGranted = false;
@@ -1029,7 +1038,7 @@
         const li = document.createElement('li');
         li.textContent = `[${ts}] ${msg}`;
         debugLogList.appendChild(li);
-        if (debugLogList.children.length > 120) {
+        if (debugLogList.children.length > 150) {
           debugLogList.removeChild(debugLogList.firstChild);
         }
         debugLogList.scrollTop = debugLogList.scrollHeight;
@@ -1142,43 +1151,38 @@
       });
 
       // ---------------------------------------------------------
-      // 8. Dynamic Trystero Loader (Nostr -> Torrent Fallback)
+      // 8. Dynamic Trystero v0.27+ Loader with 3-Tier Fallback
       // ---------------------------------------------------------
       async function loadTrystero() {
         if (trysteroMod) return trysteroMod;
         if (!trysteroLoadPromise) {
-          setJoinStatus('Loading Trystero (nostr)...', 'warn');
-          logDebug('Importing Trystero from ' + TRYSTERO_NOSTR_URL);
-          trysteroLoadPromise = import(TRYSTERO_NOSTR_URL)
-            .then((mod) => {
-              trysteroMod = mod;
-              relayLabel = 'nostr';
-              sdkDot.className = 'dot ready';
-              sdkBadgeText.textContent = 'WebRTC • Trystero (Nostr)';
-              setJoinStatus('Ready to join a room', 'ready');
-              logDebug('Trystero (nostr) loaded successfully');
-              return mod;
-            })
-            .catch(async (nostrErr) => {
-              logDebug('Nostr import failed: ' + (nostrErr?.message || String(nostrErr)));
-              setJoinStatus('Falling back to Trystero (torrent)...', 'warn');
+          trysteroLoadPromise = (async () => {
+            let lastError = null;
+            for (const src of TRYSTERO_SOURCES) {
+              setJoinStatus(`Loading Trystero (${src.label})...`, 'warn');
+              logDebug(`Importing Trystero (${src.label}) from ${src.url}`);
               try {
-                const mod = await import(TRYSTERO_TORRENT_URL);
+                const mod = await import(src.url);
+                if (typeof mod.joinRoom !== 'function') {
+                  throw new Error('Loaded module missing joinRoom()');
+                }
                 trysteroMod = mod;
-                relayLabel = 'torrent';
+                activeRelayLabel = src.label;
                 sdkDot.className = 'dot ready';
-                sdkBadgeText.textContent = 'WebRTC • Trystero (Torrent)';
+                sdkBadgeText.textContent = `WebRTC • Trystero (${src.label})`;
                 setJoinStatus('Ready to join a room', 'ready');
-                logDebug('Trystero (torrent) loaded successfully');
+                logDebug(`SUCCESS: Loaded Trystero (${src.label}) from ${src.url}`);
                 return mod;
-              } catch (torrentErr) {
-                trysteroLoadPromise = null;
-                sdkDot.className = 'dot error';
-                setJoinStatus('Failed to load Trystero (check connection)', 'error');
-                logDebug('Torrent import failed: ' + (torrentErr?.message || String(torrentErr)));
-                throw torrentErr;
+              } catch (err) {
+                lastError = err;
+                logDebug(`FAILED (${src.label}): ${err?.message || String(err)}`);
               }
-            });
+            }
+            trysteroLoadPromise = null;
+            sdkDot.className = 'dot error';
+            setJoinStatus('Failed to load Trystero CDN (see Debug Log)', 'error');
+            throw lastError || new Error('All Trystero CDN sources failed');
+          })();
         }
         return trysteroLoadPromise;
       }
@@ -1211,25 +1215,9 @@
 
       function renderQrCode(url) {
         qrContainer.innerHTML = '';
-        if (typeof QRCode !== 'undefined') {
-          try {
-            new QRCode(qrContainer, {
-              text: url,
-              width: 150,
-              height: 150,
-              colorDark: '#0f172a',
-              colorLight: '#ffffff',
-              correctLevel: QRCode.CorrectLevel.M
-            });
-            return;
-          } catch (err) {
-            logDebug('QRCode.js error: ' + err.message);
-          }
-        }
-        // Fallback image if QRCode.js CDN failed
         const img = document.createElement('img');
         img.alt = 'Room QR Code';
-        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;
+        img.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(url)}`;
         img.onerror = () => {
           qrContainer.textContent = 'Use Copy Link';
           qrContainer.style.color = '#0f172a';
@@ -1294,11 +1282,12 @@
         const now = Date.now();
 
         if (!isLandscape) {
+          // Upright on forehead: beta ~90deg. Tilting down/up >35deg crosses <55 or >125
           const beta = event.beta;
           if (beta === null) return;
-          if (tiltState === 'neutral' && (beta < 45 || beta > 135)) {
+          if (tiltState === 'neutral' && (beta < 50 || beta > 130)) {
             tiltState = 'tilted';
-          } else if (tiltState === 'tilted' && beta >= 65 && beta <= 115) {
+          } else if (tiltState === 'tilted' && beta >= 68 && beta <= 112) {
             tiltState = 'neutral';
             if (now - lastFlipTime > FLIP_COOLDOWN_MS) {
               lastFlipTime = now;
@@ -1306,10 +1295,11 @@
             }
           }
         } else {
+          // Landscape on forehead: |gamma| ~90deg. Tilting >35deg drops |gamma| < 50
           const absGamma = Math.abs(event.gamma || 0);
-          if (tiltState === 'neutral' && absGamma < 45) {
+          if (tiltState === 'neutral' && absGamma < 50) {
             tiltState = 'tilted';
-          } else if (tiltState === 'tilted' && absGamma > 65) {
+          } else if (tiltState === 'tilted' && absGamma > 68) {
             tiltState = 'neutral';
             if (now - lastFlipTime > FLIP_COOLDOWN_MS) {
               lastFlipTime = now;
@@ -1320,26 +1310,28 @@
       }
 
       // ---------------------------------------------------------
-      // 11. Active Peer List & Lobby Rendering
+      // 11. Lobby Player Rendering (from playerState.getAll())
       // ---------------------------------------------------------
-      function getActivePlayerIds() {
-        const peerIds = room ? Object.keys(room.getPeers()) : [];
-        return selfId ? [selfId, ...peerIds] : peerIds;
-      }
-
       function renderLobbyPlayers() {
-        const ids = getActivePlayerIds();
+        const all = playerState ? playerState.getAll() : {};
+        const ids = Object.keys(all);
+        if (myUserId && !ids.includes(myUserId)) {
+          ids.unshift(myUserId);
+        }
+
         const count = Math.max(1, ids.length);
         lobbyPlayerCount.textContent = count === 1 ? '1 player connected' : `${count} players connected`;
         gamePlayerCount.textContent = String(count);
+        soloNote.textContent = 'Waiting for 2+ players to detect a win, or tap Start for solo tilt test.';
         soloNote.classList.toggle('hidden', count >= 2);
 
         playerBadges.innerHTML = '';
         ids.forEach((id, idx) => {
-          const isYou = id === selfId;
+          const isYou = id === myUserId;
+          const label = all[id]?.name || id.slice(0, 4);
           const chip = document.createElement('span');
           chip.className = 'player-chip' + (isYou ? ' you' : '');
-          chip.textContent = isYou ? `You (${id.slice(0, 4)})` : `Player ${idx + 1} (${id.slice(0, 4)})`;
+          chip.textContent = isYou ? `You (${label})` : `Player ${idx + 1} (${label})`;
           playerBadges.appendChild(chip);
         });
       }
@@ -1347,25 +1339,25 @@
       // ---------------------------------------------------------
       // 12. Round Flow: Start -> Countdown -> Playing -> Win
       // ---------------------------------------------------------
-      function buildNonMatchingAssignments(ids) {
-        const assignments = {};
-        if (ids.length === 0) return assignments;
+      function buildNonMatchingAssignments(userIds) {
+        const initialColors = {};
+        if (userIds.length === 0) return initialColors;
 
-        ids.forEach((id) => {
-          assignments[id] = Math.floor(Math.random() * COLORS.length);
+        userIds.forEach((id) => {
+          initialColors[id] = Math.floor(Math.random() * COLORS.length);
         });
 
-        // Guarantee at least two different colors if 2+ players
-        if (ids.length >= 2) {
-          const first = assignments[ids[0]];
-          const allSame = ids.every((id) => assignments[id] === first);
+        // Guarantee NOT all players start on the same color if 2+ players
+        if (userIds.length >= 2) {
+          const first = initialColors[userIds[0]];
+          const allSame = userIds.every((id) => initialColors[id] === first);
           if (allSame) {
-            const lastId = ids[ids.length - 1];
+            const lastId = userIds[userIds.length - 1];
             const offset = 1 + Math.floor(Math.random() * (COLORS.length - 1));
-            assignments[lastId] = (first + offset) % COLORS.length;
+            initialColors[lastId] = (first + offset) % COLORS.length;
           }
         }
-        return assignments;
+        return initialColors;
       }
 
       function clearRoundTimers() {
@@ -1375,55 +1367,64 @@
         settleTimer = null;
         clearInterval(elapsedTimerInterval);
         elapsedTimerInterval = null;
-        clearInterval(heartbeatInterval);
-        heartbeatInterval = null;
       }
 
       function triggerStartRound() {
-        if (!room || !sendStart) return;
+        if (!room || !matchState || !playerState) return;
         unlockAudio();
         if (!tiltPermissionGranted) {
           enableTiltAndSound(true);
         }
 
-        const activeIds = getActivePlayerIds();
-        const assignments = buildNonMatchingAssignments(activeIds);
-        const payload = {
+        const all = playerState.getAll();
+        const userIds = Array.from(new Set([myUserId, ...Object.keys(all)].filter(Boolean)));
+        const initialColors = buildNonMatchingAssignments(userIds);
+        const nextRoundId = Math.max(localRoundId, latestMatch.roundId || 0) + 1;
+
+        const nextMatch = {
+          phase: 'countdown',
+          roundId: nextRoundId,
           countdownSec: selectedCountdownSec,
-          assignments
+          initialColors,
+          winnerColorIdx: -1,
+          winElapsedMs: 0
         };
 
-        logDebug(`Starting round (${payload.countdownSec}s) for ${activeIds.length} player(s)`);
-        try {
-          sendStart(payload);
-        } catch (err) {
-          logDebug('sendStart error: ' + err.message);
-        }
-        beginCountdown(payload);
+        logDebug(`Starting round #${nextRoundId} (${selectedCountdownSec}s) for ${userIds.length} player(s)`);
+        matchState.set(nextMatch);
       }
 
-      function beginCountdown(payload) {
+      function handleMatchStateChange(next) {
+        if (!next) return;
+        latestMatch = next;
+        logDebug(`matchState -> phase:${next.phase}, round:${next.roundId}`);
+
+        if (next.phase === 'countdown' && next.roundId !== localRoundId) {
+          beginCountdown(next);
+        } else if (next.phase === 'won' && next.roundId === localRoundId) {
+          showWinCelebration(next.winnerColorIdx, next.winElapsedMs);
+        } else if (next.phase === 'lobby' && phase !== 'lobby' && phase !== 'join') {
+          returnToLobbyLocal();
+        }
+      }
+
+      function beginCountdown(match) {
         clearRoundTimers();
-        const totalSec = payload?.countdownSec || 5;
+        localRoundId = match.roundId;
+        const totalSec = match.countdownSec || 5;
         selectedCountdownSec = totalSec;
 
-        // Populate playerColors with EVERY player's starting color immediately
-        playerColors.clear();
-        if (payload && payload.assignments) {
-          Object.entries(payload.assignments).forEach(([peerId, cIdx]) => {
-            if (typeof cIdx === 'number') {
-              playerColors.set(peerId, cIdx);
-            }
-          });
-        }
+        // Assign our starting color and immediately publish to playerState
+        const assigned = match.initialColors && typeof match.initialColors[myUserId] === 'number'
+          ? match.initialColors[myUserId]
+          : Math.floor(Math.random() * COLORS.length);
+        myColorIdx = assigned;
 
-        // Set our own color from assignments (or random fallback if missing)
-        if (playerColors.has(selfId)) {
-          myColor = playerColors.get(selfId);
-        } else {
-          myColor = Math.floor(Math.random() * COLORS.length);
-          playerColors.set(selfId, myColor);
-        }
+        playerState.set({
+          colorIdx: myColorIdx,
+          roundId: localRoundId,
+          name: shortId
+        });
 
         tiltUnlocked = false;
         tiltState = 'neutral';
@@ -1463,26 +1464,17 @@
         playGoChime();
         if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
 
-        playerColors.set(selfId, myColor);
-        renderColorScreen(myColor);
+        renderColorScreen(myColorIdx);
         setPhase('playing');
         renderLobbyPlayers();
 
         // Start elapsed timer
-        roundStartTime = performance.now();
+        roundStartMs = Date.now();
         gameTimerEl.textContent = '0.0s';
         elapsedTimerInterval = setInterval(() => {
-          const sec = (performance.now() - roundStartTime) / 1000;
+          const sec = (Date.now() - roundStartMs) / 1000;
           gameTimerEl.textContent = `${sec.toFixed(1)}s`;
         }, 100);
-
-        // Broadcast initial color immediately + 1s self-healing heartbeat
-        broadcastMyColor();
-        heartbeatInterval = setInterval(() => {
-          if (phase === 'playing') {
-            broadcastMyColor(true);
-          }
-        }, 1000);
 
         // 600ms settle grace period before unlocking tilt-to-flip
         tiltUnlocked = false;
@@ -1492,84 +1484,82 @@
           logDebug('Tilt-to-flip unlocked');
         }, 600);
 
+        // Check win right upon entering playing
         checkWin();
-      }
-
-      function broadcastMyColor(isHeartbeat = false) {
-        if (!sendColor) return;
-        try {
-          sendColor({ colorIdx: myColor });
-          if (!isHeartbeat) {
-            logDebug(`Sent color: me -> ${COLORS[myColor]?.name}`);
-          }
-        } catch (err) {
-          logDebug('sendColor error: ' + err.message);
-        }
       }
 
       function cycleColor() {
-        if (phase !== 'playing') return;
-        myColor = (myColor + 1) % COLORS.length;
-        playerColors.set(selfId, myColor);
-        renderColorScreen(myColor);
+        if (phase !== 'playing' || !playerState) return;
+        myColorIdx = (myColorIdx + 1) % COLORS.length;
+        renderColorScreen(myColorIdx);
         playFlipClick();
         if (navigator.vibrate) navigator.vibrate(35);
 
-        broadcastMyColor(false);
-        checkWin();
-      }
-
-      function formatSyncSnapshot(activeIds) {
-        const parts = activeIds.map((id) => {
-          const label = id === selfId ? 'me' : id.slice(0, 4);
-          const idx = playerColors.get(id);
-          const cName = typeof idx === 'number' && COLORS[idx] ? COLORS[idx].name : '?';
-          return `${label}:${cName}`;
+        playerState.set({
+          colorIdx: myColorIdx,
+          roundId: localRoundId,
+          name: shortId
         });
-        return `Sync: [${parts.join(', ')}]`;
       }
 
+      // ---------------------------------------------------------
+      // 13. Bulletproof Win Detection
+      // ---------------------------------------------------------
       function checkWin() {
-        if (phase !== 'playing' || !room) return;
+        if (phase !== 'playing' || !playerState || !matchState) return;
 
-        const activeIds = getActivePlayerIds();
-        gamePlayerCount.textContent = String(activeIds.length);
-        logDebug(formatSyncSnapshot(activeIds));
+        const all = playerState.getAll();
+        const ids = Object.keys(all);
+        gamePlayerCount.textContent = String(Math.max(1, ids.length));
 
-        if (activeIds.length < 2) return;
+        // Compact sync snapshot for Debug Log
+        const snapshot = ids.map((id) => {
+          const label = id === myUserId ? 'me' : (all[id]?.name || id.slice(0, 4));
+          const cIdx = all[id]?.colorIdx;
+          const cName = (typeof cIdx === 'number' && COLORS[cIdx]) ? COLORS[cIdx].name : '?';
+          return `${label}:${cName}`;
+        }).join(', ');
+        logDebug(`Sync (round ${localRoundId}): [${snapshot}]`);
 
-        const firstColor = playerColors.get(activeIds[0]);
-        if (typeof firstColor !== 'number') return;
+        if (ids.length < 2) return;
 
-        const allMatched = activeIds.every((id) => {
-          const c = playerColors.get(id);
-          return typeof c === 'number' && c === firstColor;
+        // Verify every player is on the current round with a valid color
+        const allReady = ids.every((id) => {
+          const st = all[id];
+          return st && st.roundId === localRoundId && typeof st.colorIdx === 'number' && st.colorIdx >= 0;
         });
+        if (!allReady) return;
+
+        const firstColor = all[ids[0]].colorIdx;
+        const allMatched = ids.every((id) => all[id].colorIdx === firstColor);
 
         if (allMatched) {
-          const elapsedMs = Math.max(0, Math.round(performance.now() - roundStartTime));
-          if (sendWin) {
-            try {
-              sendWin({ colorIdx: firstColor, elapsedMs });
-            } catch (err) {
-              logDebug('sendWin error: ' + err.message);
-            }
-          }
-          triggerWin(firstColor, elapsedMs);
+          const elapsedMs = Math.max(0, Date.now() - roundStartMs);
+          logDebug(`WIN DETECTED! Round ${localRoundId} matched on ${COLORS[firstColor]?.name} in ${(elapsedMs / 1000).toFixed(1)}s`);
+
+          // Immediately celebrate locally AND broadcast win via matchState
+          showWinCelebration(firstColor, elapsedMs);
+          matchState.set({
+            ...latestMatch,
+            phase: 'won',
+            roundId: localRoundId,
+            winnerColorIdx: firstColor,
+            winElapsedMs: elapsedMs
+          });
         }
       }
 
-      function triggerWin(matchedColorIdx, elapsedMs) {
+      function showWinCelebration(matchedColorIdx, elapsedMs) {
         if (phase === 'win') return;
         clearRoundTimers();
         tiltUnlocked = false;
 
-        const finalMs = typeof elapsedMs === 'number'
+        const finalMs = typeof elapsedMs === 'number' && elapsedMs > 0
           ? elapsedMs
-          : Math.max(0, Math.round(performance.now() - roundStartTime));
+          : Math.max(0, Date.now() - roundStartMs);
         const elapsedSec = (finalMs / 1000).toFixed(1);
         const c = COLORS[matchedColorIdx] || COLORS[0];
-        const count = getActivePlayerIds().length;
+        const count = playerState ? Object.keys(playerState.getAll()).length : 1;
 
         winSwatch.style.backgroundColor = c.hex;
         winSwatch.innerHTML = c.svg;
@@ -1580,10 +1570,9 @@
         setPhase('win');
         playWinFanfare();
         if (navigator.vibrate) navigator.vibrate([160, 80, 240]);
-        logDebug(`WIN! ${count} players matched on ${c.name} in ${elapsedSec}s`);
       }
 
-      function returnToLobby() {
+      function returnToLobbyLocal() {
         clearRoundTimers();
         tiltUnlocked = false;
         setPhase('lobby');
@@ -1591,8 +1580,18 @@
         logDebug('Returned to Lobby');
       }
 
+      function returnToLobbyBroadcast() {
+        returnToLobbyLocal();
+        if (matchState) {
+          matchState.set({
+            ...latestMatch,
+            phase: 'lobby'
+          });
+        }
+      }
+
       // ---------------------------------------------------------
-      // 13. Join & Leave Room (Canonical Trystero API)
+      // 14. Join & Leave Room (Trystero v0.27+ API)
       // ---------------------------------------------------------
       async function handleJoinRoom(overrideCode) {
         if (isJoining) return;
@@ -1609,7 +1608,6 @@
           setJoinStatus(`Joining room ${code}...`, 'warn');
           const mod = await loadTrystero();
           const { joinRoom } = mod;
-          selfId = mod.selfId;
 
           currentRoomCode = code;
           const shareUrl = buildShareUrl(currentRoomCode);
@@ -1617,62 +1615,62 @@
             window.history.replaceState(null, '', shareUrl);
           } catch {}
 
-          room = joinRoom({ appId: APP_ID }, currentRoomCode);
-          playerColors.clear();
-          logDebug(`Joined room ${currentRoomCode} via ${relayLabel} as ${selfId.slice(0, 6)}`);
+          // identity: 'none' ensures distinct ephemeral userId per tab/device
+          room = joinRoom({ appId: APP_ID, identity: 'none' }, currentRoomCode);
+          const selfInfo = await room.getSelf();
+          myUserId = selfInfo.userId;
+          shortId = myUserId.slice(0, 4);
 
-          // Create canonical [send, get] actions
-          const [_sendStart, getStart] = room.makeAction('start');
-          const [_sendColor, getColor] = room.makeAction('color');
-          const [_sendWin, getWin]     = room.makeAction('win');
+          logDebug(`Joined room ${currentRoomCode} via ${activeRelayLabel} | myUserId: ${myUserId}`);
 
-          sendStart = _sendStart;
-          sendColor = _sendColor;
-          sendWin   = _sendWin;
+          // Per-user state for each player's color & round
+          playerState = room.makeUserState('player', {
+            colorIdx: -1,
+            roundId: 0,
+            name: ''
+          });
 
-          // Peer join / leave handlers
-          room.onPeerJoin((peerId) => {
-            logDebug(`Peer joined: ${peerId.slice(0, 6)}`);
+          // Shared room state for game lifecycle
+          matchState = room.makeState('match', {
+            phase: 'lobby',
+            roundId: 0,
+            countdownSec: 5,
+            initialColors: {},
+            winnerColorIdx: -1,
+            winElapsedMs: 0
+          });
+
+          // Publish our presence immediately
+          playerState.set({
+            colorIdx: -1,
+            roundId: 0,
+            name: shortId
+          });
+
+          // Subscribe to state changes
+          playerState.onChange(() => {
             renderLobbyPlayers();
-            // If we are mid-game, send our current color to the newly connected peer
-            if (phase === 'playing') {
-              try {
-                sendColor({ colorIdx: myColor }, peerId);
-              } catch {}
-            }
+            checkWin();
           });
 
-          room.onPeerLeave((peerId) => {
-            playerColors.delete(peerId);
-            logDebug(`Peer left: ${peerId.slice(0, 6)}`);
+          matchState.onChange((next) => {
+            handleMatchStateChange(next);
+          });
+
+          // Room lifecycle listeners
+          room.onUserJoin(({ userId }) => {
+            logDebug(`User joined: ${userId.slice(0, 6)}`);
             renderLobbyPlayers();
-            if (phase === 'playing') {
-              checkWin();
-            }
           });
 
-          // Action listeners
-          getStart((payload, peerId) => {
-            logDebug(`Received start from ${peerId.slice(0, 6)}`);
-            beginCountdown(payload);
+          room.onUserLeave(({ userId }) => {
+            logDebug(`User left: ${userId.slice(0, 6)}`);
+            renderLobbyPlayers();
+            checkWin();
           });
 
-          getColor((data, peerId) => {
-            if (!data || typeof data.colorIdx !== 'number') return;
-            const prev = playerColors.get(peerId);
-            playerColors.set(peerId, data.colorIdx);
-            if (prev !== data.colorIdx) {
-              logDebug(`Peer ${peerId.slice(0, 4)} -> ${COLORS[data.colorIdx]?.name}`);
-            }
-            if (phase === 'playing') {
-              checkWin();
-            }
-          });
-
-          getWin((data, peerId) => {
-            if (!data || typeof data.colorIdx !== 'number') return;
-            logDebug(`Received WIN from ${peerId.slice(0, 6)} (${COLORS[data.colorIdx]?.name})`);
-            triggerWin(data.colorIdx, data.elapsedMs);
+          room.onError((err) => {
+            logDebug('Room error: ' + (err?.message || String(err)));
           });
 
           // Populate Lobby UI
@@ -1680,6 +1678,8 @@
           shareUrlInput.value = shareUrl;
           renderQrCode(shareUrl);
 
+          localRoundId = 0;
+          myColorIdx = -1;
           renderLobbyPlayers();
           setPhase('lobby');
           requestWakeLock();
@@ -1704,10 +1704,12 @@
           logDebug('Leave error: ' + err.message);
         } finally {
           room = null;
-          sendStart = null;
-          sendColor = null;
-          sendWin = null;
-          playerColors.clear();
+          playerState = null;
+          matchState = null;
+          myUserId = '';
+          shortId = '';
+          localRoundId = 0;
+          myColorIdx = -1;
           releaseWakeLock();
           setPhase('join');
           setJoinStatus('Ready to join a room', 'ready');
@@ -1715,7 +1717,7 @@
       }
 
       // ---------------------------------------------------------
-      // 14. Attach All UI Event Listeners Immediately
+      // 15. Attach All UI Event Listeners Immediately
       // ---------------------------------------------------------
       roomInput.addEventListener('input', updateJoinBtnText);
       roomInput.addEventListener('keydown', (e) => {
@@ -1759,11 +1761,11 @@
 
       btnStartGame.addEventListener('click', triggerStartRound);
       btnNextRound.addEventListener('click', triggerStartRound);
-      btnWinLobby.addEventListener('click', returnToLobby);
+      btnWinLobby.addEventListener('click', returnToLobbyBroadcast);
 
       btnAbortLobby.addEventListener('click', (e) => {
         e.stopPropagation();
-        returnToLobby();
+        returnToLobbyBroadcast();
       });
 
       // Tap screen or Spacebar fallback during playing phase
@@ -1785,7 +1787,7 @@
       btnClearDebug.addEventListener('click', () => { debugLogList.innerHTML = ''; });
 
       // ---------------------------------------------------------
-      // 15. Boot: Pre-warm Trystero & Auto-Join URL Room if Present
+      // 16. Boot: Pre-warm Trystero & Auto-Join URL Room if Present
       // ---------------------------------------------------------
       const urlCode = readUrlRoomCode();
       if (urlCode) {
